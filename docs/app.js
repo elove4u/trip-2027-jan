@@ -18,9 +18,9 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 const place = id => trip.places[id];
-const mapLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`;
 const naverLink = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
-const navLink = (p) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.q || p.name)}`;
+const kakaoRatingLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`;
+const placeLink = (p) => naverLink(p.q || p.name);
 const cityColor = day => trip.cities[day.city].color;
 
 function header() {
@@ -58,11 +58,26 @@ function dayHead(day) {
     el("h2", { text: day.title }), el("p", { text: day.brief }));
 }
 
+function photoHero(day) {
+  const photos = day.photos || [];
+  if (!photos.length) return el("div");
+  const [main, ...rest] = photos;
+  const img = (ph, cls) => el("figure", { class: cls },
+    el("img", { src: trip.photoCredits[ph.img].src, alt: ph.caption, referrerpolicy: "no-referrer", loading: cls === "ph-main" ? "eager" : "lazy", decoding: "async" }),
+    el("figcaption", { text: ph.caption }));
+  const credit = photos.map(ph => trip.photoCredits[ph.img]).filter(Boolean);
+  return el("section", { class: "photos", "aria-label": `${trip.cities[day.city].name} 명소 사진` },
+    img(main, "ph-main"),
+    rest.length ? el("div", { class: "ph-row" }, rest.map(ph => img(ph, "ph-sub"))) : null,
+    el("p", { class: "ph-credit" }, "사진: Wikimedia Commons · ",
+      credit.flatMap((c, i) => [i ? " · " : "", el("a", { href: c.page, target: "_blank", rel: "noopener", text: `${c.artist} (${c.license})` })])));
+}
+
 function statusBadge(s) { return s ? el("span", { class: `badge s-${s.replace(/\s/g, "")}`, text: s }) : null; }
 
 function renderEvents(day, token) {
   const out = [dayHead(day)];
-  out.push(el("div", { class: "heroes" }, day.hero.map(id => el("a", { class: "hero", href: mapLink(place(id).q || place(id).name), target: "_blank", rel: "noopener" }, place(id).name))));
+  out.unshift(photoHero(day));
   for (const ev of day.events) {
     const p = place(ev.place);
     const wx = el("span", { class: "wx", "data-wx": "" });
@@ -72,8 +87,7 @@ function renderEvents(day, token) {
         el("h3", {}, ev.title, statusBadge(ev.status), wx),
         el("p", { text: ev.note }),
         p ? el("div", { class: "links" },
-          el("a", { href: mapLink(p.q || p.name), target: "_blank", rel: "noopener", text: "카카오맵" }),
-          el("a", { href: navLink(p), target: "_blank", rel: "noopener", text: "길안내" })) : null)));
+          el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" })) : null)));
     if (p) loadWeather(day.date, ev.time, p, token).then(t => { if (t && token === renderToken) { wx.textContent = t.text; wx.setAttribute("aria-label", t.label); } });
   }
   out.push(el("div", { class: "card note-rain" }, el("strong", { text: "☔ 비·강풍 대안 " }), day.rain));
@@ -91,9 +105,8 @@ function mealCard(id, primary) {
       el("div", { class: "tags" }, el("span", { class: "kakao", text: "카카오맵 평점 확인 필요" }), r.tags.map(t => el("span", { text: t }))),
       el("p", { text: r.note }),
       el("div", { class: "links" },
-        el("a", { href: mapLink(r.q), target: "_blank", rel: "noopener", text: "카카오맵(평점)" }),
-        el("a", { href: naverLink(r.q), target: "_blank", rel: "noopener", text: "네이버" }),
-        el("a", { href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.q)}`, target: "_blank", rel: "noopener", text: "길안내" }))));
+        el("a", { href: naverLink(r.q), target: "_blank", rel: "noopener", text: "네이버 지도" }),
+        el("a", { href: kakaoRatingLink(r.q), target: "_blank", rel: "noopener", text: "카카오 평점 확인" }))));
 }
 
 function renderMeals(day) {
@@ -109,7 +122,7 @@ function renderMeals(day) {
     }
     out.push(el("div", { class: "meals" }, ids.map((id, i) => mealCard(id, i === 0))));
   }
-  out.push(el("p", { class: "foot", text: "테두리 카드 = 기본 추천, 나머지는 대안. 기준: 카카오맵 4.0점↑ · 리뷰 100건↑ · 1인 3만원 이하 · 대기 30분 이내. 평점은 각 카드의 카카오맵 링크에서 확인하세요." }));
+  out.push(el("p", { class: "foot", text: "테두리 카드 = 기본 추천, 나머지는 대안. 기준: 카카오맵 4.0점↑ · 리뷰 100건↑ · 1인 3만원 이하 · 대기 30분 이내. 평점은 '카카오 평점 확인' 링크로 확인하세요." }));
   return out;
 }
 
@@ -126,11 +139,10 @@ function renderRoutes(day, token) {
         el("p", { text: leg.duration }),
         el("ol", {}, leg.steps.map(s => el("li", { text: s }))),
         el("div", { class: "links" },
-          el("a", { href: navLink(place(leg.to)), target: "_blank", rel: "noopener", text: "구글 길안내" }),
-          el("a", { href: `https://map.kakao.com/link/to/${encodeURIComponent(place(leg.to).name)},${place(leg.to).lat},${place(leg.to).lng}`, target: "_blank", rel: "noopener", text: "카카오 길찾기" }),
+          el("a", { href: placeLink(place(leg.to)), target: "_blank", rel: "noopener", text: "네이버 지도 (도착지 → 길찾기)" }),
           leg.link ? el("a", { href: leg.link, target: "_blank", rel: "noopener", text: "공식 사이트" }) : null))));
   }
-  out.push(el("p", { class: "foot", text: "지도 핀은 대략 위치이며 선은 방문 순서를 뜻합니다. 실제 경로는 길안내 링크로 확인하세요." }));
+  out.push(el("p", { class: "foot", text: "지도 핀은 대략 위치이며 선은 방문 순서를 뜻합니다. 실제 경로는 네이버 지도에서 도착지를 연 뒤 '길찾기'로 확인하세요." }));
   requestAnimationFrame(() => initMap(day, mapBox, token));
   return out;
 }
@@ -149,7 +161,7 @@ function initMap(day, box, token) {
     pts.forEach((p, i) => {
       const pin = el("div", { class: "pin", text: String(i + 1), style: `--city:${cityColor(day)}` });
       new maplibregl.Marker({ element: pin }).setLngLat([p.lng, p.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(el("div", {}, el("strong", { text: p.name }), el("br"), el("a", { href: navLink(p), target: "_blank", rel: "noopener", text: "길안내" })))).addTo(map);
+        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(el("div", {}, el("strong", { text: p.name }), el("br"), el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" })))).addTo(map);
     });
     map.on("load", () => {
       if (token !== renderToken) return;
@@ -167,8 +179,7 @@ function renderHotels() {
       el("h3", { style: "margin:2px 0" }, h.name, " ", statusBadge(h.status)),
       el("p", { style: "margin:4px 0;color:var(--muted);font-size:.9rem", text: h.detail }),
       el("div", { class: "links" },
-        el("a", { href: mapLink(place(h.place).q || place(h.place).name), target: "_blank", rel: "noopener", text: "카카오맵" }),
-        el("a", { href: navLink(place(h.place)), target: "_blank", rel: "noopener", text: "길안내" }))))];
+        el("a", { href: placeLink(place(h.place)), target: "_blank", rel: "noopener", text: "네이버 지도" }))))];
 }
 
 function renderTasks() {

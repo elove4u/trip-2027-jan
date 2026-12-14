@@ -6,7 +6,7 @@ const trip = {
   subtitle: "2027.1.25(월) ~ 1.28(목) · 성인 4명 · 자가용",
   route: "수원 → 정동진 → 부산 해운대 → 남해 → 목포",
   timeZone: "Asia/Seoul",
-  version: "2027-01-v1",
+  version: "2027-01-v2",
   cities: {
     jeongdongjin: { name: "정동진", color: "#1f7a8c" },
     busan: { name: "부산", color: "#3a5ba0" },
@@ -31,8 +31,8 @@ const trip = {
     suncheonBay: { name: "순천만습지", lat: 34.8860, lng: 127.5090, approx: true, q: "순천만습지" },
     beolgyo: { name: "벌교 꼬막거리", lat: 34.8440, lng: 127.3420, approx: true, q: "부용산꼬막식당" },
     boseongTea: { name: "보성 대한다원 녹차밭", lat: 34.7180, lng: 127.0850, approx: true, q: "대한다원" },
-    yudalsan: { name: "목포 유달산 노적봉", lat: 34.7890, lng: 126.3740, approx: true, q: "유달산 노적봉" },
-    cablecar: { name: "목포해상케이블카 북항승강장", lat: 34.8040, lng: 126.3770, approx: true, q: "목포해상케이블카 북항스테이션" }
+    yudalsan: { name: "목포 유달산 (장인어른 댁 인근)", lat: 34.7890, lng: 126.3740, approx: true, q: "유달산 노적봉" },
+    daraengi: { name: "남해 가천 다랭이마을", lat: 34.7275, lng: 127.8925, approx: true, q: "가천다랭이마을" }
   },
   // Restaurants: rating is NOT fabricated. kakao = "확인 필요" until the traveler checks the Kakao Map link.
   restaurants: {
@@ -61,6 +61,11 @@ const trip = {
       title: "수원 → 정동진 · 바다부채길과 일몰",
       brief: "오전에 동쪽으로 달려 정동진에서 점심. 오후엔 해안단구 3km 바다부채길을 걷고 오션뷰 테라스에서 쉽니다.",
       hero: ["seaRoad", "jdjStation", "sunCruise"],
+      photos: [
+        { img: "jdj-beach", caption: "정동진 해변과 해안단구" },
+        { img: "jdj-station", caption: "정동진역" },
+        { img: "jdj-suncruise", caption: "썬크루즈에서 본 정동진" }
+      ],
       events: [
         { time: "09:00", title: "수원 출발", status: "예정", place: "suwon", note: "영동고속도로 → 동해고속도로, 약 3시간 · 230km. 대관령 구간 눈 예보 시 체인 준비." },
         { time: "12:15", title: "점심 · 바다마을횟집 물회", status: "예정", meal: "lunch", place: "seaRoad", note: "정동진 도착 직후 점심. 대안: 산횟집." },
@@ -82,6 +87,11 @@ const trip = {
       title: "정동진 일출 → 포항 물회 → 해운대 블루라인파크",
       brief: "객실에서 일출을 보고 동해안을 따라 남하. 포항에서 물회로 점심, 해운대에선 스카이캡슐로 일몰을 맞습니다.",
       hero: ["sunCruise", "pohang", "cheongsapo"],
+      photos: [
+        { img: "busan-skycapsule", caption: "해운대 블루라인파크 스카이캡슐" },
+        { img: "busan-haeundae", caption: "해운대 해수욕장" },
+        { img: "busan-night", caption: "해운대 야경" }
+      ],
       events: [
         { time: "07:35", title: "객실 테라스에서 일출", status: "선택", place: "sunCruise", note: "1월 말 정동진 일출 약 07:35 전후. 날씨 확인." },
         { time: "09:30", title: "체크아웃 · 포항으로 출발", status: "예정", place: "sunCruise", note: "동해고속도로 남행, 약 3시간 · 250km." },
@@ -109,6 +119,10 @@ const trip = {
       title: "해운대 복국 → 남해 독일마을 → 미조항",
       brief: "복국으로 아침을 먹고 남해로. 멸치쌈밥 점심 뒤 독일마을·원예예술촌을 걷고, 남해 끝 미조의 쏠비치에서 묵습니다.",
       hero: ["germanVillage", "gardenVillage", "solBeach"],
+      photos: [
+        { img: "namhae-german2", caption: "남해 독일마을 광장" },
+        { img: "namhae-german", caption: "독일마을 주황 지붕 집들" }
+      ],
       events: [
         { time: "08:00", title: "아침 · 금수복국 해운대본점", status: "예정", meal: "breakfast", place: "palatium", note: "숙소에서 가까움. 대안: 속시원한대구탕." },
         { time: "09:00", title: "동백섬 해안 산책로", status: "선택", place: "dongbaek", note: "누리마루·등대까지 한 바퀴 약 40분." },
@@ -131,31 +145,38 @@ const trip = {
     },
     {
       id: "d4", breakfastNote: "미조항 식당 또는 휴게소에서 간단히. 쏠비치 조식은 1인 60,000원으로 예산(3만원) 초과.", date: "2027-01-28", label: "1/28 목", city: "mokpo",
-      title: "남해 → 순천만 → 벌교 꼬막 → 보성 녹차밭 → 목포",
-      brief: "서쪽으로 가는 길에 순천만 갈대밭, 제철 벌교 꼬막정식, 보성 녹차밭을 들르고 저녁엔 유달산 근처 장인어른 댁에 도착합니다.",
-      hero: ["suncheonBay", "beolgyo", "boseongTea"],
-      events: [
-        { time: "07:20", title: "보리암 일출 (선택)", status: "선택", place: "solBeach", note: "복곡주차장까지 차로 약 30분 + 셔틀. 일찍 일어날 수 있을 때만." },
-        { time: "08:00", title: "아침 · 미조항 식당 또는 간단히", status: "예정", meal: "breakfast", place: "mijo", note: "리조트 조식은 1인 60,000원으로 예산(3만원) 초과." },
-        { time: "09:30", title: "체크아웃 · 순천만으로 출발", status: "예정", place: "solBeach", note: "남해대교 → 하동 → 광양, 약 1시간 30분." },
-        { time: "11:00", title: "순천만습지 갈대길 · 용산전망대", status: "예정", place: "suncheonBay", note: "왕복 약 1시간 30분 걷기. 겨울엔 흑두루미 관찰 가능." },
-        { time: "13:00", title: "점심 · 벌교 부용산꼬막식당", status: "예정", meal: "lunch", place: "beolgyo", note: "1월 제철 꼬막정식. 대안: 고려회관, 다성촌." },
-        { time: "14:15", title: "보성 대한다원 녹차밭", status: "예정", place: "boseongTea", note: "삼나무길과 계단식 차밭. 녹차 아이스크림." },
-        { time: "15:30", title: "보성 → 목포", status: "예정", place: "boseongTea", note: "약 1시간 20분." },
-        { time: "17:00", title: "유달산 노적봉 · 해상케이블카 (선택)", status: "선택", place: "yudalsan", note: "케이블카 동절기 평일 09:00~19:00, 발권 1시간 전 마감. 일반캐빈 왕복 24,000원 (블로그 기준)." },
-        { time: "18:30", title: "장인어른 댁 도착 · 저녁", status: "확정", place: "yudalsan", note: "유달산 근처." }
+      title: "남해 다랭이마을 → 순천만 → 벌교 꼬막 → 보성 녹차밭 → 목포",
+      brief: "아침엔 남해 바닷가 계단식 논 다랭이마을을 걷고, 서쪽으로 가며 순천만 갈대밭·제철 벌교 꼬막·보성 녹차밭을 들른 뒤 유달산 근처 장인어른 댁에 도착합니다.",
+      hero: ["daraengi", "suncheonBay", "boseongTea"],
+      photos: [
+        { img: "namhae-daraengi", caption: "남해 가천 다랭이마을" },
+        { img: "suncheon-bay", caption: "순천만습지" },
+        { img: "boseong-tea", caption: "보성 녹차밭" }
       ],
-      rain: "비가 오면 순천만습지 대신 순천만국가정원 실내 전시 → 벌교로.",
+      events: [
+        { time: "08:00", title: "아침 · 미조항 식당 또는 간단히", status: "예정", meal: "breakfast", place: "mijo", note: "리조트 조식은 1인 60,000원으로 예산(3만원) 초과." },
+        { time: "09:00", title: "체크아웃 · 다랭이마을로 출발", status: "예정", place: "solBeach", note: "남해 남쪽 해안도로, 약 40분." },
+        { time: "09:40", title: "남해 가천 다랭이마을", status: "예정", place: "daraengi", note: "바다로 흘러내리는 108층 계단식 논. 바닷가 산책로·출렁다리·암수바위까지 약 1시간. 길이 가파르니 편한 신발." },
+        { time: "10:40", title: "다랭이마을 → 순천만", status: "예정", place: "daraengi", note: "남해대교 → 하동 → 광양, 약 1시간 30분." },
+        { time: "12:10", title: "순천만습지 갈대길", status: "예정", place: "suncheonBay", note: "갈대 데크길 약 1시간. 시간이 되면 용산전망대(왕복 +40분). 겨울엔 흑두루미 관찰 가능." },
+        { time: "13:50", title: "점심 · 벌교 부용산꼬막식당", status: "예정", meal: "lunch", place: "beolgyo", note: "1월 제철 꼬막정식. 대안: 고려회관, 다성촌. 늦은 점심이라 아침을 든든히." },
+        { time: "15:15", title: "보성 대한다원 녹차밭", status: "예정", place: "boseongTea", note: "삼나무길과 계단식 차밭 약 1시간. 녹차 아이스크림. 동절기 운영시간 확인." },
+        { time: "16:15", title: "보성 → 목포", status: "예정", place: "boseongTea", note: "약 1시간 20분." },
+        { time: "18:00", title: "장인어른 댁 도착 · 저녁", status: "확정", place: "yudalsan", note: "유달산 근처." }
+      ],
+      rain: "비가 오면 다랭이마을은 전망대에서 사진만 → 순천만습지 대신 순천만국가정원 실내 전시 → 벌교로.",
       meals: { breakfast: [], lunch: ["buyongsan", "goryeo", "daseongchon"], dinner: [] },
-      route: ["solBeach", "suncheonBay", "beolgyo", "boseongTea", "yudalsan", "cablecar"],
+      route: ["solBeach", "daraengi", "suncheonBay", "beolgyo", "boseongTea", "yudalsan"],
       transit: [
-        { time: "09:30", title: "쏠비치 남해 → 순천만습지", mode: "자가용", duration: "약 1시간 30분 · 90km", steps: ["남해대교 → 하동", "남해고속도로 순천 방면 → 순천IC → 순천만습지"], from: "solBeach", to: "suncheonBay" },
-        { time: "12:30", title: "순천만 → 벌교", mode: "자가용", duration: "약 30분", steps: ["국도 2호선 벌교 방면"], from: "suncheonBay", to: "beolgyo" },
-        { time: "14:00", title: "벌교 → 보성 대한다원", mode: "자가용", duration: "약 30분", steps: ["보성읍 → 녹차로"], from: "beolgyo", to: "boseongTea" },
-        { time: "15:30", title: "보성 → 목포 유달산", mode: "자가용", duration: "약 1시간 20분 · 90km", steps: ["국도 2호선 → 남해고속도로(영암순천) 목포 방면", "목포 원도심 → 유달산"], from: "boseongTea", to: "yudalsan" }
+        { time: "09:00", title: "쏠비치 남해 → 다랭이마을", mode: "자가용", duration: "약 40분 · 30km", steps: ["미조면 → 남면 해안도로(남해 남쪽 바래길 방향)", "가천 다랭이마을 공영주차장"], from: "solBeach", to: "daraengi" },
+        { time: "10:40", title: "다랭이마을 → 순천만습지", mode: "자가용", duration: "약 1시간 30분 · 95km", steps: ["남해읍 → 남해대교 → 하동", "남해고속도로 순천 방면 → 순천IC → 순천만습지"], from: "daraengi", to: "suncheonBay" },
+        { time: "13:20", title: "순천만 → 벌교", mode: "자가용", duration: "약 30분", steps: ["국도 2호선 벌교 방면"], from: "suncheonBay", to: "beolgyo" },
+        { time: "14:50", title: "벌교 → 보성 대한다원", mode: "자가용", duration: "약 30분", steps: ["보성읍 → 녹차로"], from: "beolgyo", to: "boseongTea" },
+        { time: "16:15", title: "보성 → 목포 유달산", mode: "자가용", duration: "약 1시간 20분 · 90km", steps: ["국도 2호선 → 남해고속도로(영암순천) 목포 방면", "목포 원도심 → 유달산"], from: "boseongTea", to: "yudalsan" }
       ]
     }
   ],
+  photoCredits: {"jdj-station": {"title": "Jeongdongjin Station.jpg", "artist": "Showtime2027", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Jeongdongjin_Station.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Jeongdongjin_Station.jpg/960px-Jeongdongjin_Station.jpg"}, "jdj-beach": {"title": "Jeongdongjin (2006).jpg", "artist": "Masterhatch", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Jeongdongjin_(2006).jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Jeongdongjin_%282006%29.jpg/960px-Jeongdongjin_%282006%29.jpg"}, "jdj-suncruise": {"title": "Overlooking Jeongdongjin, South Korea, view from Sun Cruise Hotel and Resort.jpg", "artist": "elaine ross baylon from Quezon City, Philippines", "license": "CC BY 2.0", "page": "https://commons.wikimedia.org/wiki/File:Overlooking_Jeongdongjin,_South_Korea,_view_from_Sun_Cruise_Hotel_and_Resort.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/7/76/Overlooking_Jeongdongjin%2C_South_Korea%2C_view_from_Sun_Cruise_Hotel_and_Resort.jpg"}, "busan-skycapsule": {"title": "Sky Capsule train at Haeundae Blueline Park, Busan.jpg", "artist": "VN.NguyenDucDuy", "license": "CC BY-SA 4.0", "page": "https://commons.wikimedia.org/wiki/File:Sky_Capsule_train_at_Haeundae_Blueline_Park,_Busan.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Sky_Capsule_train_at_Haeundae_Blueline_Park%2C_Busan.jpg/960px-Sky_Capsule_train_at_Haeundae_Blueline_Park%2C_Busan.jpg"}, "busan-haeundae": {"title": "Haeundae Beach in Busan.jpg", "artist": "StephNurnberg", "license": "CC BY 2.0", "page": "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_in_Busan.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Haeundae_Beach_in_Busan.jpg/960px-Haeundae_Beach_in_Busan.jpg"}, "busan-night": {"title": "Haeundae Beach NightView.jpg", "artist": "Haeundae District Municipality", "license": "CC BY 4.0", "page": "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_NightView.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Haeundae_Beach_NightView.jpg/960px-Haeundae_Beach_NightView.jpg"}, "namhae-german": {"title": "View of German Village in Namhae, South Korea.jpg", "artist": "Choi2451", "license": "CC0", "page": "https://commons.wikimedia.org/wiki/File:View_of_German_Village_in_Namhae,_South_Korea.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/View_of_German_Village_in_Namhae%2C_South_Korea.jpg/960px-View_of_German_Village_in_Namhae%2C_South_Korea.jpg"}, "namhae-german2": {"title": "German Village in Namhae, South Korea on August 31st, 2019.jpg", "artist": "Choi2451", "license": "CC0", "page": "https://commons.wikimedia.org/wiki/File:German_Village_in_Namhae,_South_Korea_on_August_31st,_2019.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/German_Village_in_Namhae%2C_South_Korea_on_August_31st%2C_2019.jpg/960px-German_Village_in_Namhae%2C_South_Korea_on_August_31st%2C_2019.jpg"}, "namhae-daraengi": {"title": "Gacheon Daraengi Village, Namhae on September 1st, 2019.jpg", "artist": "Choi2451", "license": "CC0", "page": "https://commons.wikimedia.org/wiki/File:Gacheon_Daraengi_Village,_Namhae_on_September_1st,_2019.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Gacheon_Daraengi_Village%2C_Namhae_on_September_1st%2C_2019.jpg/960px-Gacheon_Daraengi_Village%2C_Namhae_on_September_1st%2C_2019.jpg"}, "suncheon-bay": {"title": "Suncheon Ecological Bay- 순천만습지.jpg", "artist": "Joycekim77", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Suncheon_Ecological_Bay-_%EC%88%9C%EC%B2%9C%EB%A7%8C%EC%8A%B5%EC%A7%80.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Suncheon_Ecological_Bay-_%EC%88%9C%EC%B2%9C%EB%A7%8C%EC%8A%B5%EC%A7%80.jpg/960px-Suncheon_Ecological_Bay-_%EC%88%9C%EC%B2%9C%EB%A7%8C%EC%8A%B5%EC%A7%80.jpg"}, "boseong-tea": {"title": "Boseong Green Tea Field.jpg", "artist": "Jakob Reichmann", "license": "CC BY-SA 3.0", "page": "https://commons.wikimedia.org/wiki/File:Boseong_Green_Tea_Field.jpg", "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Boseong_Green_Tea_Field.jpg/960px-Boseong_Green_Tea_Field.jpg"}},
   hotels: [
     { id: "h1", night: "1/25 (1박)", city: "정동진", name: "(비치크루즈) 테라스 트윈룸 — 썬크루즈 리조트로 추정", status: "확인 필요", detail: "오션뷰 81㎡ · 킹베드 2 · 주차 포함 · 고층·조용한 객실 요청", place: "sunCruise" },
     { id: "h2", night: "1/26 (1박)", city: "부산 해운대", name: "Palatium Haeundae by SONO Felice", status: "확정", detail: "Premier Suite – Ocean Double 2 Singles · 성인 4명 · 15:00 체크인 / 11:00 체크아웃", place: "palatium" },
@@ -170,6 +191,6 @@ const trip = {
     { id: "t-daseong", due: "2027-01-27", title: "(선택) 다성촌 참꼬막 사전 주문", how: "참꼬막을 원하면 전날 전화." },
     { id: "t-searoad", due: "2027-01-25", title: "바다부채길 운영 여부 확인 (풍랑특보)", how: "아침에 공식 누리집 확인.", link: "https://searoad.gtdc.or.kr" },
     { id: "t-snow", due: "2027-01-25", title: "대관령·영동고속도로 눈 예보 확인", how: "필요하면 체인/스노우 장비 준비." },
-    { id: "t-cable", due: "2027-01-28", title: "목포해상케이블카 운행 확인 · 장인어른 댁 도착 시간 연락", how: "061-244-2600", link: "https://www.mmcablecar.com" }
+    { id: "t-inlaws", due: "2027-01-28", title: "장인어른 댁에 도착 예정 시간(18시 전후) 연락", how: "보성 출발(16:15) 때 한 번 더 연락." }
   ]
 };
