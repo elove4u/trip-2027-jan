@@ -21,6 +21,13 @@ const place = id => trip.places[id];
 const naverLink = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
 const kakaoRatingLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`;
 const placeLink = (p) => naverLink(p.q || p.name);
+// Resolve an item's explicit `link` targets ("r:<id>" restaurant / "p:<id>" place) into labeled Naver links.
+const linkTargets = (link) => (link || []).map(ref => {
+  const [kind, id] = ref.split(":");
+  const t = kind === "r" ? trip.restaurants[id] : trip.places[id];
+  return { name: t.name.replace(/\s*\(확인 필요\)$/, ""), href: naverLink(t.q) };
+});
+const naverLinks = (link, suffix = "") => linkTargets(link).map(t => el("a", { href: t.href, target: "_blank", rel: "noopener", text: `네이버 지도: ${t.name}${suffix}` }));
 const cityColor = day => trip.cities[day.city].color;
 
 function header() {
@@ -86,8 +93,7 @@ function renderEvents(day, token) {
       el("div", {},
         el("h3", {}, ev.title, statusBadge(ev.status), wx),
         el("p", { text: ev.note }),
-        p ? el("div", { class: "links" },
-          el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" })) : null)));
+        ev.link ? el("div", { class: "links" }, naverLinks(ev.link)) : null)));
     if (p) loadWeather(day.date, ev.time, p, token).then(t => { if (t && token === renderToken) { wx.textContent = t.text; wx.setAttribute("aria-label", t.label); } });
   }
   out.push(el("div", { class: "card note-rain" }, el("strong", { text: "☔ 비·강풍 대안 " }), day.rain));
@@ -105,7 +111,7 @@ function mealCard(id, primary) {
       el("div", { class: "tags" }, el("span", { class: "kakao", text: "카카오맵 평점 확인 필요" }), r.tags.map(t => el("span", { text: t }))),
       el("p", { text: r.note }),
       el("div", { class: "links" },
-        el("a", { href: naverLink(r.q), target: "_blank", rel: "noopener", text: "네이버 지도" }),
+        el("a", { href: naverLink(r.q), target: "_blank", rel: "noopener", text: `네이버 지도: ${r.name}` }),
         el("a", { href: kakaoRatingLink(r.q), target: "_blank", rel: "noopener", text: "카카오 평점 확인" }))));
 }
 
@@ -139,8 +145,8 @@ function renderRoutes(day, token) {
         el("p", { text: leg.duration }),
         el("ol", {}, leg.steps.map(s => el("li", { text: s }))),
         el("div", { class: "links" },
-          el("a", { href: placeLink(place(leg.to)), target: "_blank", rel: "noopener", text: "네이버 지도 (도착지 → 길찾기)" }),
-          leg.link ? el("a", { href: leg.link, target: "_blank", rel: "noopener", text: "공식 사이트" }) : null))));
+          naverLinks(leg.link, " (→ 길찾기)"),
+          leg.infoLink ? el("a", { href: leg.infoLink, target: "_blank", rel: "noopener", text: "공식 사이트" }) : null))));
   }
   out.push(el("p", { class: "foot", text: "지도 핀은 대략 위치이며 선은 방문 순서를 뜻합니다. 실제 경로는 네이버 지도에서 도착지를 연 뒤 '길찾기'로 확인하세요." }));
   requestAnimationFrame(() => initMap(day, mapBox, token));
@@ -161,7 +167,7 @@ function initMap(day, box, token) {
     pts.forEach((p, i) => {
       const pin = el("div", { class: "pin", text: String(i + 1), style: `--city:${cityColor(day)}` });
       new maplibregl.Marker({ element: pin }).setLngLat([p.lng, p.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(el("div", {}, el("strong", { text: p.name }), el("br"), el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" })))).addTo(map);
+        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(el("div", {}, el("strong", { text: p.name }), p.q ? el("br") : null, p.q ? el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" }) : null))).addTo(map);
     });
     map.on("load", () => {
       if (token !== renderToken) return;
@@ -178,8 +184,7 @@ function renderHotels() {
       el("div", { class: "city", style: "font-size:.8rem;font-weight:800;color:var(--muted)", text: `${h.night} · ${h.city}` }),
       el("h3", { style: "margin:2px 0" }, h.name, " ", statusBadge(h.status)),
       el("p", { style: "margin:4px 0;color:var(--muted);font-size:.9rem", text: h.detail }),
-      el("div", { class: "links" },
-        el("a", { href: placeLink(place(h.place)), target: "_blank", rel: "noopener", text: "네이버 지도" }))))];
+      h.link ? el("div", { class: "links" }, naverLinks(h.link)) : null))];
 }
 
 function renderTasks() {

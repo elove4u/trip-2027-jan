@@ -1,5 +1,5 @@
 const PREFIX = "kr-coast-2027-01-";
-const CACHE = PREFIX + "v3";
+const CACHE = PREFIX + "v4";
 const CORE = ["./", "./index.html", "./app.js", "./trip-data.js", "./style.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
