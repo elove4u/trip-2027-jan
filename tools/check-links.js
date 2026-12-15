@@ -64,6 +64,7 @@ for (const [id, p] of Object.entries(trip.places)) {
   if (p.q && !(p.keys || []).some(k => p.q.includes(k))) errors.push(`place ${id}: query "${p.q}" does not contain its keys`);
 }
 for (const day of trip.days) {
+  if (day.mapFocus && !day.route.includes(day.mapFocus)) errors.push(day.id + " map focus is not a route pin");
   for (const {img} of day.photos) {
     if (!trip.photoCredits[img] || !fs.existsSync(path.join(__dirname, "..", "docs", "assets", img + ".jpg"))) errors.push("Missing photo " + img);
   }
@@ -80,6 +81,11 @@ for (const day of trip.days) {
 }
 for (const h of trip.hotels) checkItem(h, h.name, `숙소 ${h.id}`);
 
+const pohang = trip.days[1];
+const lunch = pohang.events.findIndex(e => e.meal === "lunch");
+if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch + 1]?.place !== "yeongildae" ||
+    !pohang.transit.some(leg => leg.from === "hwanyeo" && leg.to === "yeongildae") ||
+    trip.places.yeongildae?.pid !== "38003049") errors.push("Check the Pohang lunch and Yeongildae stop");
 const forest = trip.places.mulgeon;
 if (!trip.days[2].route.includes("mulgeon") || forest.pid !== "32731553" ||
     forest.lat !== 34.7968557 || forest.lng !== 128.0505801) errors.push("Check the Mulgeon forest pin");

@@ -119,7 +119,7 @@ function row(e) {
  <div class="entry">${e.meal ? dish(dishId(e)) : ""}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
  <p>${e.note}</p><div class="links">
  ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
- ${links(e)}${e.place === "mulgeon" ? a(kakao(p), "카카오 위치 핀") : ""}
+ ${links(e)}${e.place === "mulgeon" || e.place === "yeongildae" ? a(kakao(p), "카카오 위치 핀") : ""}
  ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
  ${e.url ? a(e.url, "공식 안내 ↗") : ""}</div></div></article>`;
 }
@@ -277,13 +277,13 @@ function initMap(d) {
         .on("click", () => focus(id));
     });
     $("#overview").onclick = all;
-    if (dayIndex === 2) focus("mulgeon");
+    if (d.mapFocus) focus(d.mapFocus);
     else all();
     detail();
   } else {
     $("#map").hidden = $("#overview").hidden = true;
     $("#tiles").textContent = "오프라인에서는 아래 이동 순서와 주소를 확인하세요.";
-    focus(dayIndex === 2 ? "mulgeon" : points[0]);
+    focus(d.mapFocus || points[0]);
   }
 }
 function hotels() {
@@ -414,7 +414,7 @@ function preparePrint() {
  <time>${e.time}</time><div>
  ${e.meal ? `<img src="${thumb(dishId(e))}" alt="">` : ""}
  <b>${e.link ? a(naver(target(e.link[0])), e.title) : e.title}　${e.status}</b><p>${e.note}</p>
- ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" ? a(kakao(P.mulgeon), "카카오 위치 핀 열기") : ""}
+ ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" || e.place === "yeongildae" ? a(kakao(P[e.place]), "카카오 위치 핀 열기") : ""}
  </div></article>`,
    )
    .join("")}

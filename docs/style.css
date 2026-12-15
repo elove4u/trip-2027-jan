@@ -1158,6 +1158,11 @@ figure img {
   }
   #printout article {
     padding: 5.8pt 0;
+  }
+  #printout section:has(article:nth-of-type(11)) article {
+    padding: 3.6pt 0;
+  }
+  #printout article {
     display: grid;
     grid-template-columns: 17mm 1fr;
   }
