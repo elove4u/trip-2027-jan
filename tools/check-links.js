@@ -53,6 +53,9 @@ function checkItem(item, label, where, mealIds) {
 
 for (const [id, r] of Object.entries(trip.restaurants)) {
   const base = r.name.split(" ")[0];
+  if (!r.pid || !r.photo || !fs.existsSync(path.join(__dirname, "..", "docs", "assets", "menu", id + ".jpg"))) {
+    errors.push(`restaurant ${id}: missing place ID or menu photo`);
+  }
   if (!r.q || !r.q.replace(/\s/g, "").includes(base.replace(/\s/g, ""))) errors.push(`restaurant ${id}: query "${r.q}" must contain its name "${base}"`);
   if (!Array.isArray(r.keys) || !r.keys.length) errors.push(`restaurant ${id}: missing keys`);
 }
@@ -61,11 +64,26 @@ for (const [id, p] of Object.entries(trip.places)) {
   if (p.q && !(p.keys || []).some(k => p.q.includes(k))) errors.push(`place ${id}: query "${p.q}" does not contain its keys`);
 }
 for (const day of trip.days) {
+  for (const {img} of day.photos) {
+    if (!trip.photoCredits[img] || !fs.existsSync(path.join(__dirname, "..", "docs", "assets", img + ".jpg"))) errors.push("Missing photo " + img);
+  }
+  for (const [id] of day.extra) resolve("p:" + id, day.id + " optional");
+  for (const [meal, ids] of Object.entries(day.meals)) {
+    if (!ids.length) continue;
+    const event = day.events.find(e => e.meal === meal);
+    if (!event || event.link?.[0] !== "r:" + ids[0]) errors.push(day.id + " primary restaurant mismatch for " + meal);
+    for (const id of ids) resolve("r:" + id, day.id + " " + meal);
+  }
   for (const ev of day.events) checkItem(ev, ev.title, `${day.id} ${ev.time} 일정`, ev.meal ? day.meals[ev.meal] : null);
   for (const leg of day.transit) checkItem(leg, leg.title, `${day.id} ${leg.time} 이동`);
   for (const id of day.route) if (!trip.places[id]) errors.push(`${day.id} route: unknown place "${id}"`);
 }
 for (const h of trip.hotels) checkItem(h, h.name, `숙소 ${h.id}`);
+
+const forest = trip.places.mulgeon;
+if (!trip.days[2].route.includes("mulgeon") || forest.pid !== "32731553" ||
+    forest.lat !== 34.7968557 || forest.lng !== 128.0505801) errors.push("Check the Mulgeon forest pin");
+if (!trip.days[3].meals.breakfast.length) errors.push("Day four needs a breakfast restaurant");
 
 if (process.argv.includes("--table")) for (const r of rows) console.log(r.join(" | "));
 if (errors.length) {

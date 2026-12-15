@@ -1,209 +1,472 @@
 "use strict";
-const VIEWS = [["events", "일정", "🗓️"], ["meals", "식당", "🍽️"], ["routes", "교통", "🚗"], ["hotels", "숙소", "🏨"], ["tasks", "준비", "✅"]];
-const MEAL_LABELS = { breakfast: "아침", lunch: "점심", dinner: "저녁" };
-const todayLocal = new Intl.DateTimeFormat("sv-SE", { timeZone: trip.timeZone }).format(new Date());
-let dayIndex = Math.max(0, trip.days.findIndex(d => d.date === todayLocal));
-let view = "events";
-let mapInstance = null;
-let renderToken = 0;
-
-const el = (tag, attrs = {}, ...kids) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
-    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
-  }
-  for (const kid of kids.flat()) if (kid != null) n.append(kid.nodeType ? kid : document.createTextNode(kid));
-  return n;
+const $ = (selector) => document.querySelector(selector);
+const paths = {
+  calendar: "M4 5h16v16H4z M4 10h16 M8 3v4m8-4v4 M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
+  food: "M3 3v6q0 3 4 3t4-3V3 M7 3v18 M20 21V3q-5 2-5 11h5",
+  map: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15m6-12v15",
+  bed: "M3 19V5m0 11h18v3m0-3v-5q0-2-2-2h-7v7 M7.5 8a2.5 2.5 0 1 0 .01 0",
+  check: "M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 13l3 3 5-5",
+  clock: "M12 2a10 10 0 1 0 .01 0 M12 6v6l4 2",
+  pin: "M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0 M12 7a3 3 0 1 0 .01 0",
+  user: "M9 3a4 4 0 1 0 .01 0 M2 21v-2q0-5 7-5t7 5v2 M16 4q6 3 0 7 M18 14q4 1 4 6",
+  car: "M4 11l2-6h12l2 6 M3 11h18v7H3z M5 18v2m14-2v2 M6 14.5h1m10 0h1",
+  train: "M6 3h12q2 0 2 3v10q0 2-2 2H6q-2 0-2-2V6q0-3 2-3 M4 11h16 M8 18l-3 3m11-3 3 3 M8 14h.1m8 0h.1",
+  home: "M2 11l10-9 10 9 M5 9v12h14V9 M10 21v-7h4v7",
+  walk: "M14 2a1.6 1.6 0 1 0 .01 0 M5 12l2-4 5-1 3 5 4 1 M12 7l-2 7 4 3 1 5 M9 16l-2 4-3 1",
+  tree: "M12 3L5 12h3l-5 6h18l-5-6h3L12 3zm0 15v4",
+  sun: "M2 18h20 M5 21h14 M6 15a6 6 0 0 1 12 0 M12 3v3 M3 7l2 2 M21 7l-2 2",
+  arrow: "M9 5l7 7-7 7",
+  back: "M15 5l-7 7 7 7",
+  more: "M4 12h16m-7-7 7 7-7 7",
+  rain: "M2 13a10 10 0 1 1 20 0z M12 13v6a2 2 0 0 1-4 0",
+  phone: "M4 3h5l1 5-3 2q1 5 7 7l2-3 5 1v5Q5 23 3 5z",
+  print: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z M17 11h1",
+  zoom: "M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6",
+  star: "M12 2Q11 11 2 12q9 1 10 10 1-9 10-10-9-1-10-10Z",
 };
-const place = id => trip.places[id];
-const naverLink = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
-const kakaoRatingLink = (q) => `https://map.kakao.com/link/search/${encodeURIComponent(q)}`;
-const placeLink = (p) => naverLink(p.q || p.name);
-// Resolve an item's explicit `link` targets ("r:<id>" restaurant / "p:<id>" place) into labeled Naver links.
-const linkTargets = (link) => (link || []).map(ref => {
-  const [kind, id] = ref.split(":");
-  const t = kind === "r" ? trip.restaurants[id] : trip.places[id];
-  return { name: t.name.replace(/\s*\(확인 필요\)$/, ""), href: naverLink(t.q) };
-});
-const naverLinks = (link, suffix = "") => linkTargets(link).map(t => el("a", { href: t.href, target: "_blank", rel: "noopener", text: `네이버 지도: ${t.name}${suffix}` }));
-const cityColor = day => trip.cities[day.city].color;
-
+const icon = (name, size = 19) =>
+  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+const tabs = [
+  ["events", "일정", "calendar"],
+  ["meals", "식당", "food"],
+  ["routes", "이동 지도", "map"],
+  ["hotels", "숙소", "bed"],
+  ["tasks", "여행 준비", "check"],
+];
+const mealLabels = { breakfast: "아침", lunch: "점심", dinner: "저녁" };
+const days = trip.days,
+  P = trip.places,
+  R = trip.restaurants;
+const todayLocal = new Intl.DateTimeFormat("sv-SE", { timeZone: trip.timeZone }).format(new Date());
+let dayIndex = Math.max(
+    0,
+    days.findIndex((d) => d.date === todayLocal),
+  ),
+  view = "events",
+  slide = 0,
+  map,
+  renderToken = 0;
+const selected = (on) => (on ? 'aria-current="true"' : "");
+const money = (n) => n.toLocaleString("ko-KR") + "원";
+const a = (url, label, cls = "") =>
+  `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const naver = (p) =>
+  p.pid
+    ? `https://map.naver.com/p/entry/place/${p.pid}?lng=${p.lng}&lat=${p.lat}`
+    : "https://map.naver.com/p/search/" + encodeURIComponent(p.q);
+const kakao = (p) => "https://map.kakao.com/link/map/" + encodeURIComponent(p.name) + "," + p.lat + "," + p.lng;
+const navLink = (p) => a(naver(p), icon("pin", 15) + "네이버 지도");
+const tel = (p) => (p.phone ? `<a href="tel:${p.phone}">${icon("phone", 15)}${p.phone}</a>` : "");
+const target = (ref) => (ref[0] === "r" ? R[ref.slice(2)] : P[ref.slice(2)]);
+const links = (item) => (item.link || []).map((ref) => navLink(target(ref))).join("");
+const badge = (text) =>
+  text ? `<span class="badge ${text === "확정" ? "ok" : text === "선택" ? "soft" : ""}">${text}</span>` : "";
+const go = (v, i = dayIndex) => "#" + days[i].id + "/" + v;
+const placePhoto = (id) => "./assets/" + id + ".jpg";
+const thumb = (id) => "./assets/menu/" + id + ".jpg";
+function dish(id) {
+  const r = R[id];
+  return `<button class="dish" data-food="${id}" aria-label="${r.name} ${r.food} 사진 확대"><img src="${thumb(id)}" referrerpolicy="no-referrer" alt="${r.name}의 ${r.food}" data-r="${id}"><span>${icon("zoom", 15)}</span></button>`;
+}
+document.addEventListener(
+  "error",
+  (e) => {
+    const im = e.target;
+    if (!im.dataset?.r) return;
+    const r = R[im.dataset.r];
+    if (!im.dataset.retry) {
+      im.dataset.retry = "1";
+      im.src = r.photo;
+    } else
+      im.closest("button,figure").outerHTML = a(
+        "https://m.place.naver.com/restaurant/" + r.pid + "/menu/list",
+        r.name + " 메뉴 사진 보기",
+        "fallback",
+      );
+  },
+  true,
+);
+function hero() {
+  const d = days[dayIndex],
+    p = d.photos[slide];
+  $("#hero").innerHTML = `<img class="cover" src="${placePhoto(p.img)}" alt="${p.caption}" fetchpriority="high">
+ <div class="intro"><div class="script">Winter Road Trip <svg viewBox="0 0 38 32" width="34" height="30" aria-hidden="true"><path d="M3 13l3-10m6 15L23 7m-4 18 13-2" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
+ <h1>우리 가족 겨울 바다 여행</h1>
+ <p>${icon("calendar")}2027. 1. 25 (월) – 1. 28 (목) <i></i>3박 4일<i></i>${icon("user")}성인 4명<i></i>${icon("car")}자가용</p></div>
+ <div class="caption">${icon("pin", 16)}${p.caption}</div>
+ <div class="carousel"><button data-dir="-1" aria-label="이전 사진">${icon("back", 18)}</button><span>${slide + 1} / ${d.photos.length}</span><button data-dir="1" aria-label="다음 사진">${icon("arrow", 18)}</button></div>`;
+}
 function header() {
-  document.title = trip.title;
-  document.querySelector("#title").textContent = trip.title;
-  document.querySelector("#subtitle").textContent = trip.subtitle;
-  document.querySelector("#route").textContent = trip.route;
-}
-
-function render(direction) {
-  const token = ++renderToken;
-  const day = trip.days[dayIndex];
-  document.documentElement.style.setProperty("--city", cityColor(day));
-  const dates = document.querySelector("#dates");
+  $("#tabs").innerHTML = tabs
+    .map(([v, l, ic]) => `<a ${selected(v === view)} href="${go(v)}">${icon(ic, 20)}${l}</a>`)
+    .join("");
   const perDay = ["events", "meals", "routes"].includes(view);
-  dates.replaceChildren(...trip.days.map((d, i) => el("button", {
-    type: "button", "aria-current": String(perDay && i === dayIndex), style: `--city:${cityColor(d)}`,
-    onclick: () => { const dir = i > dayIndex ? "l" : "r"; dayIndex = i; if (!perDay) view = "events"; render(dir); }
-  }, `${d.label} ${trip.cities[d.city].name}`)));
-  dates.children[dayIndex]?.scrollIntoView({ inline: "center", block: "nearest" });
-  document.querySelector("#tabs").replaceChildren(...VIEWS.map(([k, label, icon]) => el("button", {
-    type: "button", "aria-current": String(k === view), onclick: () => { view = k; render(); window.scrollTo(0, 0); }
-  }, el("span", { "aria-hidden": "true", text: icon }), label)));
-  if (mapInstance) { mapInstance.remove(); mapInstance = null; }
-  const content = document.querySelector("#content");
-  content.className = direction ? `slide-${direction}` : "";
-  const builders = { events: renderEvents, meals: renderMeals, routes: renderRoutes, hotels: renderHotels, tasks: renderTasks };
-  content.replaceChildren(...builders[view](day, token));
-  document.querySelector("#sr").textContent = perDay ? `${day.label} ${trip.cities[day.city].name}` : "";
+  $("#dates").hidden = !perDay;
+  $("#hero").hidden = !perDay;
+  if (!perDay) return;
+  hero();
+  $("#dates").innerHTML = days
+    .map(
+      (d, i) => `<a href="${go(view, i)}" ${selected(i === dayIndex)}>
+ <b>DAY 0${i + 1}</b><span>${["정동진", "포항 · 부산", "남해", "순천 · 목포"][i]}</span><small>${d.label.replace(" ", " (")})</small></a>`,
+    )
+    .join("");
 }
-
-function dayHead(day) {
-  return el("div", { class: "dayhead" },
-    el("div", { class: "city", text: `${day.label} · ${trip.cities[day.city].name}` }),
-    el("h2", { text: day.title }), el("p", { text: day.brief }));
+const dishId = (e) => e.link[0].slice(2);
+function row(e) {
+  const p = P[e.place];
+  return `<article class="row"><time>${e.time}</time><div class="line"><span class="node ${e.kind}">${icon(e.kind, 20)}</span></div>
+ <div class="entry">${e.meal ? dish(dishId(e)) : ""}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
+ <p>${e.note}</p><div class="links">
+ ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
+ ${links(e)}${e.place === "mulgeon" ? a(kakao(p), "카카오 위치 핀") : ""}
+ ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
+ ${e.url ? a(e.url, "공식 안내 ↗") : ""}</div></div></article>`;
 }
-
-function photoHero(day) {
-  const photos = day.photos || [];
-  if (!photos.length) return el("div");
-  const [main, ...rest] = photos;
-  const img = (ph, cls) => el("figure", { class: cls },
-    el("img", { src: trip.photoCredits[ph.img].src, alt: ph.caption, referrerpolicy: "no-referrer", loading: cls === "ph-main" ? "eager" : "lazy", decoding: "async" }),
-    el("figcaption", { text: ph.caption }));
-  const credit = photos.map(ph => trip.photoCredits[ph.img]).filter(Boolean);
-  return el("section", { class: "photos", "aria-label": `${trip.cities[day.city].name} 명소 사진` },
-    img(main, "ph-main"),
-    rest.length ? el("div", { class: "ph-row" }, rest.map(ph => img(ph, "ph-sub"))) : null,
-    el("p", { class: "ph-credit" }, "사진: Wikimedia Commons · ",
-      credit.flatMap((c, i) => [i ? " · " : "", el("a", { href: c.page, target: "_blank", rel: "noopener", text: `${c.artist} (${c.license})` })])));
+const section = (ic, title) => `<h2>${icon(ic, 24)}${title}</h2>`;
+const dishes = (d) =>
+  Object.values(d.meals)
+    .filter((ids) => ids.length)
+    .map((ids) => ids[0]);
+const mealCount = days.reduce((n, d) => n + dishes(d).length, 0);
+const sum = (d) => dishes(d).reduce((n, id) => n + R[id].total, 0);
+function extras(d) {
+  return `<section class="panel extras">${section("star", "더 즐길 만한 곳")}
+ ${d.extra.map(([id, duration, description]) => `<article><h3>${P[id].name}</h3><small>${duration}</small><p>${description}</p>${navLink(P[id])}</article>`).join("")}</section>`;
 }
-
-function statusBadge(s) { return s ? el("span", { class: `badge s-${s.replace(/\s/g, "")}`, text: s }) : null; }
-
-function renderEvents(day, token) {
-  const out = [dayHead(day)];
-  out.unshift(photoHero(day));
-  for (const ev of day.events) {
-    const p = place(ev.place);
-    const wx = el("span", { class: "wx", "data-wx": "" });
-    out.push(el("article", { class: `card tl${ev.status === "선택" ? " optional" : ""}` },
-      el("div", { class: "t", text: ev.time }),
-      el("div", {},
-        el("h3", {}, ev.title, statusBadge(ev.status), wx),
-        el("p", { text: ev.note }),
-        ev.link ? el("div", { class: "links" }, naverLinks(ev.link)) : null)));
-    if (p) loadWeather(day.date, ev.time, p, token).then(t => { if (t && token === renderToken) { wx.textContent = t.text; wx.setAttribute("aria-label", t.label); } });
-  }
-  out.push(el("div", { class: "card note-rain" }, el("strong", { text: "☔ 비·강풍 대안 " }), day.rain));
-  return out;
+function events(d) {
+  return `<div class="columns"><div><div class="heading">${section("clock", "시간별 일정")}<a href="${go("routes")}">${icon("map", 17)}이동 지도 ${icon("arrow", 14)}</a></div>
+ <p class="daySummary">${d.brief}</p><div class="timeline">${d.events.map(row).join("")}</div>
+ <div class="rain"><h3>${icon("rain")}날씨가 궂거나 늦어지면</h3><p>${d.rain}</p></div></div>
+ <aside><section class="panel picks"><div class="heading">${section("food", "오늘의 맛집")}<a href="${go("meals")}">모두 보기 ${icon("arrow", 14)}</a></div>
+ ${d.events
+   .filter((e) => e.meal)
+   .map((e) => {
+     const id = d.meals[e.meal][0],
+       r = R[id];
+     return `<div class="pick">${dish(id)}<a href="${go("meals")}/${e.meal}"><small>${mealLabels[e.meal]} · ${e.time}</small><h3>${r.name}</h3><p>${r.food} · ${r.unit}</p></a></div>`;
+   })
+   .join(
+     "",
+   )}<div class="total">4인 식사 예상액 <strong>${money(sum(d))}</strong></div></section>${extras(d)}</aside></div>`;
 }
-
-function mealCard(id, primary) {
-  const r = trip.restaurants[id];
-  return el("article", { class: `card meal${primary ? " primary" : ""}` },
-    el("div", { class: "pic", role: "img", "aria-label": `${r.food} 아이콘`, text: r.icon }),
-    el("div", {},
-      el("h4", { text: r.name }),
-      el("div", { class: "food", text: `${r.area} · ${r.food}` }),
-      el("div", { class: "price", text: r.price }),
-      el("div", { class: "tags" }, el("span", { class: "kakao", text: "카카오맵 평점 확인 필요" }), r.tags.map(t => el("span", { text: t }))),
-      el("p", { text: r.note }),
-      el("div", { class: "links" },
-        el("a", { href: naverLink(r.q), target: "_blank", rel: "noopener", text: `네이버 지도: ${r.name}` }),
-        el("a", { href: kakaoRatingLink(r.q), target: "_blank", rel: "noopener", text: "카카오 평점 확인" }))));
+function restaurant(id, i) {
+  const r = R[id];
+  return `<article class="panel restaurant">${dish(id)}
+ <div><small>${r.area} · ${r.hours}</small><h3>${r.name}${i ? "" : badge("추천")}</h3>
+ <div class="price">${r.food} · ${r.unit}<b>4인 ${money(r.total)}</b></div>
+ <p>${r.note}</p><address>${icon("pin", 15)}${r.addr}</address>
+ <div class="links">${navLink(r)}${tel(r)}${a("https://map.kakao.com/link/search/" + encodeURIComponent(r.q), "카카오 후기 ↗")}${a("https://m.place.naver.com/restaurant/" + r.pid + "/menu/list", "메뉴판 ↗")}</div></div></article>`;
 }
-
-function renderMeals(day) {
-  const out = [dayHead(day)];
-  for (const key of ["breakfast", "lunch", "dinner"]) {
-    const ids = day.meals[key];
-    const ev = day.events.find(e => e.meal === key);
-    out.push(el("h3", { class: "sec", text: `${MEAL_LABELS[key]}${ev ? ` · ${ev.time}` : ""}` }));
-    if (!ids.length) {
-      const msg = key === "dinner" && day.id === "d4" ? "장인어른 댁에서 저녁." : key === "breakfast" ? (day.breakfastNote || "이동 중 간단히.") : "등록된 후보 없음";
-      out.push(el("div", { class: "card", text: msg }));
-      continue;
+function meals(d) {
+  return `<div class="heading">${section("food", "식당과 메뉴")}<strong>4인 약 ${money(sum(d))}</strong></div>
+ <p class="hint">추천 메뉴 기준 · 별도 공깃밥과 추가 주문 제외 · 사진을 누르면 크게 볼 수 있어요. 가격과 휴무는 방문 전 확인해 주세요.</p>
+ ${Object.entries(d.meals)
+   .map(([key, ids]) => {
+     const e = d.events.find((e) => e.meal === key);
+     if (!ids.length)
+       return `<p class="plain"><b>${mealLabels[key]}</b> ${key === "breakfast" ? d.breakfastNote : "18:00 목포 장인어른 댁에서 함께 먹어요."}</p>`;
+     return `<section id="${key}" class="meal-group"><h3>${mealLabels[key]} <time>${e.time}</time></h3><div class="grid">${ids.map(restaurant).join("")}</div></section>`;
+   })
+   .join(
+     "",
+   )}<p class="hint">사진과 영업 정보는 각 매장의 네이버 플레이스 등록 메뉴 기준이에요. 카카오 평점 4.0 이상, 리뷰 100건 이상은 희망 조건으로, 방문 전 후기를 확인해 주세요.</p>`;
+}
+function routes(d) {
+  const points = [...new Set(d.route)];
+  return `<div class="heading">${section("map", "이동 지도")}<button class="action" id="overview">전체 경로 보기</button></div>
+ <div class="points">${points.map((id, i) => `<button data-pin="${id}"><b>${i + 1}</b>${P[id].name}</button>`).join("")}</div>
+ <div id="map"></div><div id="spot" aria-live="polite"></div>
+ <p class="hint" id="tiles">번호를 누르면 해당 장소가 확대돼요. 선은 방문 순서이며 이동 시간은 주차와 휴식을 고려한 예상치예요.</p>
+ <div class="grid legs">${d.transit.map((l) => `<article class="panel"><small>${l.time} · ${l.mode} · ${l.duration}</small><h3>${l.title}</h3><p>${l.steps.join(" ")}</p>${links(l)}</article>`).join("")}</div>`;
+}
+function initMap(d) {
+  const points = [...new Set(d.route)],
+    latlng = (id) => [P[id].lat, P[id].lng];
+  const markers = {};
+  function focus(id) {
+    const p = P[id];
+    document
+      .querySelectorAll("[data-pin]")
+      .forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.pin === id)));
+    $("#spot").innerHTML =
+      `<div><h3>${p.name}</h3>${p.addr || "대략적인 위치"}</div><div class="links">${p.q ? navLink(p) + a(kakao(p), "카카오 위치 핀") : ""}</div>`;
+    if (map) {
+      map.setView(latlng(id), 16, { animate: false });
+      markers[id].setZIndexOffset(1000).openPopup();
     }
-    out.push(el("div", { class: "meals" }, ids.map((id, i) => mealCard(id, i === 0))));
   }
-  out.push(el("p", { class: "foot", text: "테두리 카드 = 기본 추천, 나머지는 대안. 기준: 카카오맵 4.0점↑ · 리뷰 100건↑ · 1인 3만원 이하 · 대기 30분 이내. 평점은 '카카오 평점 확인' 링크로 확인하세요." }));
-  return out;
-}
-
-function renderRoutes(day, token) {
-  const out = [dayHead(day)];
-  const mapBox = el("div", { class: "map", id: "map" });
-  out.push(mapBox);
-  out.push(el("div", { class: "card flow" }, day.route.map((id, i) => el("span", {}, el("span", { class: "n", text: String(i + 1) }), place(id).name, i < day.route.length - 1 ? " →" : ""))));
-  for (const leg of day.transit) {
-    out.push(el("article", { class: "card tl leg" },
-      el("div", { class: "t", text: leg.time }),
-      el("div", {},
-        el("h3", {}, leg.title, el("span", { class: "badge", text: leg.mode })),
-        el("p", { text: leg.duration }),
-        el("ol", {}, leg.steps.map(s => el("li", { text: s }))),
-        el("div", { class: "links" },
-          naverLinks(leg.link, " (→ 길찾기)"),
-          leg.infoLink ? el("a", { href: leg.infoLink, target: "_blank", rel: "noopener", text: "공식 사이트" }) : null))));
+  for (const b of document.querySelectorAll("[data-pin]")) b.onclick = () => focus(b.dataset.pin);
+  const all = () => {
+    map.closePopup();
+    map.fitBounds(points.map(latlng), { padding: [34, 34], maxZoom: 15, animate: false });
+    $("#spot").textContent = d.road;
+    document.querySelectorAll("[data-pin]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  };
+  if (window.L) {
+    map = L.map("map", { scrollWheelZoom: false, attributionControl: false, zoomAnimation: false });
+    L.control.attribution({ prefix: false }).addTo(map);
+    // Local coastlines keep pins readable when map tiles are unavailable.
+    const backdrop = map.createPane("coast");
+    backdrop.style.zIndex = "150";
+    const palette = {
+      land: "#edf0e4",
+      base: "#faf5eb",
+      landcover: "#c9e2bf",
+      water: "#bcdeef",
+      waterway: "#abd4ee",
+      road: "#f1bd67",
+      path: "#d0c8ba",
+    };
+    map.createPane("detail").style.zIndex = "160";
+    const layers = coast.map((group) =>
+      L.layerGroup(
+        group.map(([key, type, coordinates]) => {
+          const line = type.includes("Line");
+          return L.geoJSON(
+            { type, coordinates },
+            {
+              pane: key === "land" ? "coast" : "detail",
+              interactive: false,
+              style: {
+                stroke: line || key === "land",
+                color: key === "land" ? "#cbdbc9" : palette[key],
+                weight: key === "road" ? 4 : 1.2,
+                fillColor: palette[key],
+                fillOpacity: 1,
+              },
+            },
+          );
+        }),
+      ),
+    );
+    layers[0].addTo(map);
+    const detail = () => {
+      if (map.getZoom() >= 13) layers[1].addTo(map);
+      else layers[1].remove();
+    };
+    map.on("zoomend", detail);
+    map.attributionControl.addAttribution(
+      a("https://github.com/southkorea/southkorea-maps", "통계청") +
+        " · " +
+        a("https://openfreemap.org", "OpenFreeMap") +
+        " · " +
+        a("https://www.openstreetmap.org/copyright", "© OpenStreetMap"),
+    );
+    if (navigator.onLine) {
+      const tiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: a("https://carto.com/attributions", "© CARTO"),
+      }).addTo(map);
+      tiles.on("tileerror", () => {
+        if ($("#tiles"))
+          $("#tiles").textContent =
+            "지도 일부를 불러오지 못했어요. 장소를 선택하고 네이버 지도 또는 카카오 위치 핀을 눌러 주세요.";
+      });
+    } else $("#tiles").textContent = "오프라인에서는 해안선과 방문 순서, 물건리 일대 지도를 볼 수 있어요.";
+    L.polyline(d.route.map(latlng), { color: "#1973c4", weight: 3, dashArray: "6 7" }).addTo(map);
+    points.forEach((id, i) => {
+      const p = P[id];
+      markers[id] = L.marker(latlng(id), {
+        title: p.name,
+        alt: p.name,
+        icon: L.divIcon({ html: String(i + 1), className: "marker", iconSize: [29, 29] }),
+      })
+        .addTo(map)
+        .bindPopup("<b>" + p.name + "</b>" + (p.q ? "<br>" + navLink(p) : ""), { autoPan: false, offset: [0, -8] })
+        .on("click", () => focus(id));
+    });
+    $("#overview").onclick = all;
+    if (dayIndex === 2) focus("mulgeon");
+    else all();
+    detail();
+  } else {
+    $("#map").hidden = $("#overview").hidden = true;
+    $("#tiles").textContent = "오프라인에서는 아래 이동 순서와 주소를 확인하세요.";
+    focus(dayIndex === 2 ? "mulgeon" : points[0]);
   }
-  out.push(el("p", { class: "foot", text: "지도 핀은 대략 위치이며 선은 방문 순서를 뜻합니다. 실제 경로는 네이버 지도에서 도착지를 연 뒤 '길찾기'로 확인하세요." }));
-  requestAnimationFrame(() => initMap(day, mapBox, token));
-  return out;
 }
-
-function initMap(day, box, token) {
-  if (token !== renderToken) return;
-  const pts = day.route.map(id => place(id));
-  const fallback = () => { box.replaceChildren(el("div", { class: "map-fallback", text: `지도를 불러올 수 없어요. 방문 순서: ${pts.map((p, i) => `${i + 1}. ${p.name}`).join(" → ")}` })); };
-  if (!window.maplibregl || !navigator.onLine) return fallback();
+function hotels() {
+  return `<div class="heading">${section("bed", "숙소와 도착지")}</div><div class="grid hotels">${trip.hotels
+    .map(
+      (h, i) => `
+ <article class="panel"><small>${h.night} · ${h.city}</small><h3>${h.name}${badge(h.status)}</h3><p>${h.detail}</p>
+ ${h.link ? "<p>" + P[h.place].addr + "</p>" : ""}<div class="links">${links(h)}<a href="${go("events", i)}">당일 일정 ${icon("arrow", 14)}</a></div></article>`,
+    )
+    .join("")}</div>`;
+}
+const key = (id) => trip.id + ":task:" + id;
+const memory = new Set();
+function tasks() {
+  return `<div class="heading">${section("check", "여행 준비")}<strong id="progress"></strong></div>
+ <p class="hint" id="save">체크한 항목은 이 기기에 저장돼요. 추천 외식 ${mealCount}끼는 4인 합계 약 ${money(days.reduce((s, d) => s + sum(d), 0))}이에요.</p>
+ <div class="tasks">${[...trip.tasks]
+   .sort((a, b) => a.due.localeCompare(b.due))
+   .map((t) => {
+     let done = memory.has(t.id);
+     try {
+       done = localStorage.getItem(key(t.id)) === "1" || done;
+     } catch {}
+     return `<label class="panel task"><input type="checkbox" value="${t.id}" ${done ? "checked" : ""}><div><small>${t.due.slice(5).replace("-", "/")}까지</small><h3>${t.title}</h3><p>${t.how}</p>${t.link ? a(t.link, t.link.startsWith("tel:") ? "055-867-2224 전화하기" : "공식 사이트 ↗") : ""}</div></label>`;
+   })
+   .join(
+     "",
+   )}</div><div class="rain"><h3>겨울 바닷길 준비물</h3><p>미끄럼이 적은 운동화, 장갑, 귀마개, 방풍 재킷, 따뜻한 물과 간식, 상비약, 차량용 충전기, 눈길 대비 장비를 챙겨요.</p></div>`;
+}
+function progress() {
+  $("#progress").textContent =
+    document.querySelectorAll(".task input:checked").length + " / " + trip.tasks.length + " 완료";
+}
+document.addEventListener("change", (e) => {
+  if (!e.target.matches(".task input")) return;
+  const { value, checked } = e.target;
+  if (checked) memory.add(value);
+  else memory.delete(value);
   try {
-    const map = new maplibregl.Map({ container: box, style: "https://tiles.openfreemap.org/styles/liberty", attributionControl: { compact: true }, cooperativeGestures: true });
-    mapInstance = map;
-    const bounds = new maplibregl.LngLatBounds();
-    pts.forEach(p => bounds.extend([p.lng, p.lat]));
-    map.fitBounds(bounds, { padding: 40, duration: 0, maxZoom: 13 });
-    pts.forEach((p, i) => {
-      const pin = el("div", { class: "pin", text: String(i + 1), style: `--city:${cityColor(day)}` });
-      new maplibregl.Marker({ element: pin }).setLngLat([p.lng, p.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(el("div", {}, el("strong", { text: p.name }), p.q ? el("br") : null, p.q ? el("a", { href: placeLink(p), target: "_blank", rel: "noopener", text: "네이버 지도" }) : null))).addTo(map);
+    localStorage.setItem(key(value), checked ? "1" : "0");
+  } catch {
+    $("#save").textContent = "저장 공간이 없어 현재 화면에서만 체크돼요.";
+  }
+  progress();
+});
+function render() {
+  const [id, v, meal] = location.hash.slice(1).split("/");
+  const idx = days.findIndex((d) => d.id === id);
+  if (idx >= 0 && idx !== dayIndex) {
+    dayIndex = idx;
+    slide = 0;
+  }
+  view = tabs.some((t) => t[0] === v) ? v : "events";
+  if (map) {
+    map.remove();
+    map = null;
+  }
+  if ($("#modal").open) $("#modal").close();
+  const d = days[dayIndex],
+    token = ++renderToken;
+  header();
+  $("#content").innerHTML = { events, meals, routes, hotels, tasks }[view](d);
+  $("#sr").textContent = d.label + " " + tabs.find((t) => t[0] === view)[1];
+  if (view === "events") {
+    document.querySelectorAll(".wx").forEach((w, i) => {
+      const e = d.events[i];
+      loadWeather(d.date, e.time, P[e.place], token).then((r) => {
+        if (r && renderToken === token) {
+          w.textContent = r.text;
+          w.ariaLabel = r.label;
+        }
+      });
     });
-    map.on("load", () => {
-      if (token !== renderToken) return;
-      map.addSource("route", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: pts.map(p => [p.lng, p.lat]) } } });
-      map.addLayer({ id: "route", type: "line", source: "route", paint: { "line-color": cityColor(day), "line-width": 3, "line-opacity": .8 } });
-    });
-    map.on("error", e => { if (e?.error?.status) fallback(); });
-  } catch (e) { fallback(); }
+  }
+  if (view === "routes") initMap(d);
+  if (view === "tasks") progress();
+  if (view === "meals" && Object.hasOwn(mealLabels, meal) && document.getElementById(meal))
+    document.getElementById(meal).scrollIntoView();
+  else window.scrollTo(0, 0);
 }
-
-function renderHotels() {
-  return [el("div", { class: "dayhead", style: "--city:#10283a" }, el("h2", { text: "숙소" }), el("p", { text: "체크인 순서" })),
-    ...trip.hotels.map(h => el("article", { class: "card" },
-      el("div", { class: "city", style: "font-size:.8rem;font-weight:800;color:var(--muted)", text: `${h.night} · ${h.city}` }),
-      el("h3", { style: "margin:2px 0" }, h.name, " ", statusBadge(h.status)),
-      el("p", { style: "margin:4px 0;color:var(--muted);font-size:.9rem", text: h.detail }),
-      h.link ? el("div", { class: "links" }, naverLinks(h.link)) : null))];
+function modal(html) {
+  $("#details").innerHTML = html;
+  $("#modal").showModal();
 }
-
-function renderTasks() {
-  const key = id => `${trip.id}:task:${id}`;
-  const tasks = [...trip.tasks].sort((a, b) => a.due.localeCompare(b.due));
-  return [el("div", { class: "dayhead", style: "--city:#10283a" }, el("h2", { text: "준비할 일" }), el("p", { text: "마감일 순 · 체크는 이 기기에 저장됩니다" })),
-    ...tasks.map(t => {
-      const done = localStorage.getItem(key(t.id)) === "1";
-      const card = el("label", { class: `card task${done ? " done" : ""}` });
-      const box = el("input", { type: "checkbox", onchange: e => { localStorage.setItem(key(t.id), e.target.checked ? "1" : "0"); card.classList.toggle("done", e.target.checked); } });
-      box.checked = done;
-      card.append(box, el("div", {}, el("div", { class: "due", text: `${t.due.slice(5).replace("-", "/")}까지` }), el("h4", { text: t.title }), el("p", { text: t.how }),
-        t.link ? el("a", { href: t.link, target: "_blank", rel: "noopener", text: "바로가기" }) : null));
-      return card;
-    })];
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (e.target === $("#modal") || b?.id === "close") $("#modal").close();
+  if (b?.dataset.dir) {
+    const count = days[dayIndex].photos.length;
+    slide = (slide + Number(b.dataset.dir) + count) % count;
+    hero();
+    document.querySelector('[data-dir="' + b.dataset.dir + '"]').focus({ preventScroll: true });
+  }
+  if (b?.dataset.food) {
+    const id = b.dataset.food,
+      r = R[id];
+    modal(`<figure><img src="${thumb(id)}" alt="${r.food}" referrerpolicy="no-referrer" data-r="${id}"></figure>
+  <div class="info"><h2>${r.name}</h2><p>${r.food} · ${r.unit} (4인 ${money(r.total)})</p>
+  ${a("https://m.place.naver.com/restaurant/" + r.pid + "/menu/list", "사진 출처 · " + r.name + " 네이버 플레이스 ↗")}</div>`);
+  }
+  if (e.target.closest("a")?.getAttribute("href") === location.hash) window.scrollTo(0, 0);
+});
+$("#credits").onclick = () =>
+  modal(`<div class="info"><h2>사진 및 자료 출처</h2><p>일정은 2027년 1월을 위한 제안입니다. 가격과 영업시간은 각 매장에, 입장과 운행 여부는 당일 운영처에 확인하세요.</p>
+<h3>메뉴 사진과 가격 · 네이버 플레이스</h3><p>사진의 권리는 각 등록자에게 있습니다. 매장 메뉴의 축소본으로, 실제 상차림은 달라질 수 있어요.</p>
+${Object.values(R)
+  .map((r) => a("https://m.place.naver.com/restaurant/" + r.pid + "/menu/list", r.name + " · " + r.original))
+  .join("<br>")}
+<h3>여행지 사진 · Wikimedia Commons</h3>${Object.values(trip.photoCredits)
+    .map((c) => a(c.page, c.title) + " · " + c.artist + " (" + c.license + ")")
+    .join("<br>")}
+<p>촬영 계절과 현재 모습은 다를 수 있어요. 사진은 화면에 맞춰 일부만 보입니다.</p>
+<h3>여행 정보</h3>${a("https://searoad.gtdc.or.kr/", "정동심곡 바다부채길")} · ${a("https://www.bluelinepark.com/", "해운대 블루라인파크")} · ${a("https://open-meteo.com/", "날씨 Open-Meteo")} · 네이버 지도 · 카카오맵
+<p>글꼴 Pretendard, Caveat · 지도 Leaflet, CARTO, ${a("https://github.com/southkorea/southkorea-maps", "통계청 2018 경계")} · 물건리 지도는 ${a("https://openfreemap.org", "OpenFreeMap")}의 ${a("https://www.openstreetmap.org/copyright", "© OpenStreetMap 기여자 데이터(ODbL)")}를 단순화했습니다.</p></div>`);
+$("#print").innerHTML = icon("print", 18) + "<span>일정 인쇄</span>";
+$("#print").ariaLabel = "4일 일정 인쇄";
+$("#print").onclick = () => window.print();
+function preparePrint() {
+  $("#printout").innerHTML = days
+    .map(
+      (d, i) => `<section>
+ <div class="paperHead"><img src="${placePhoto(d.photos[0].img)}" alt="">
+ <div><b>DAY 0${i + 1}　 ·　 2027. 1. ${25 + i} (${d.label.slice(-1)})</b><h2>${d.title}</h2>
+ <p>${d.road} · 4인 식비 ${money(sum(d))}</p></div></div>
+ ${d.events
+   .map(
+     (e) => `<article>
+ <time>${e.time}</time><div>
+ ${e.meal ? `<img src="${thumb(dishId(e))}" alt="">` : ""}
+ <b>${e.link ? a(naver(target(e.link[0])), e.title) : e.title}　${e.status}</b><p>${e.note}</p>
+ ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" ? a(kakao(P.mulgeon), "카카오 위치 핀 열기") : ""}
+ </div></article>`,
+   )
+   .join("")}
+ <p class="planB">${d.rain}</p>
+ ${d.extra
+   .slice(0, i === 1 || i === 2 ? 1 : 2)
+   .map(([id, span, note]) => `<p class="printExtra">${a(naver(P[id]), P[id].name)} · ${span}　${note}</p>`)
+   .join("")}
+ <div class="paperFoot">우리 가족 겨울 바다 여행　 ·　 파란 장소명을 누르면 지도가 열려요.　 ·　 사진 출처는 웹 일정표 하단에서 확인하세요.</div>
+ </section>`,
+    )
+    .join("");
 }
-
+preparePrint();
+let touch;
+document.addEventListener(
+  "touchstart",
+  (e) => {
+    touch = e.touches.length === 1 && !e.target.closest("#map,dialog,#hero,.points") ? e.touches[0] : null;
+  },
+  { passive: true },
+);
+document.addEventListener(
+  "touchend",
+  (e) => {
+    if (!touch || $("#dates").hidden) return;
+    const dx = e.changedTouches[0].clientX - touch.clientX,
+      dy = e.changedTouches[0].clientY - touch.clientY;
+    touch = null;
+    const i = dayIndex + (dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > Math.max(80, Math.abs(dy) * 1.8) && days[i]) location.hash = go(view, i);
+  },
+  { passive: true },
+);
 // Weather: Open-Meteo hourly forecast, only when the date is within the 16-day window.
-const WX = { 0: ["☀️", "맑음"], 1: ["🌤️", "대체로 맑음"], 2: ["⛅", "구름 조금"], 3: ["☁️", "흐림"], 45: ["🌫️", "안개"], 48: ["🌫️", "안개"], 51: ["🌦️", "이슬비"], 61: ["🌧️", "비"], 63: ["🌧️", "비"], 65: ["🌧️", "강한 비"], 71: ["🌨️", "눈"], 73: ["🌨️", "눈"], 75: ["❄️", "많은 눈"], 80: ["🌦️", "소나기"], 95: ["⛈️", "뇌우"] };
+const WX = {
+  0: ["☀️", "맑음"],
+  1: ["🌤️", "대체로 맑음"],
+  2: ["⛅", "구름 조금"],
+  3: ["☁️", "흐림"],
+  45: ["🌫️", "안개"],
+  48: ["🌫️", "안개"],
+  51: ["🌦️", "이슬비"],
+  61: ["🌧️", "비"],
+  63: ["🌧️", "비"],
+  65: ["🌧️", "강한 비"],
+  71: ["🌨️", "눈"],
+  73: ["🌨️", "눈"],
+  75: ["❄️", "많은 눈"],
+  80: ["🌦️", "소나기"],
+  95: ["⛈️", "뇌우"],
+};
 const wxCache = new Map();
 async function loadWeather(date, time, p, token) {
   const days = (new Date(date) - new Date(todayLocal)) / 864e5;
@@ -212,7 +475,10 @@ async function loadWeather(date, time, p, token) {
   try {
     if (!wxCache.has(k)) {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lng}&hourly=temperature_2m,weather_code&timezone=Asia%2FSeoul&start_date=${date}&end_date=${date}`;
-      wxCache.set(k, fetch(url).then(r => r.ok ? r.json() : null));
+      wxCache.set(
+        k,
+        fetch(url).then((r) => (r.ok ? r.json() : null)),
+      );
     }
     const data = await wxCache.get(k);
     if (!data?.hourly || token !== renderToken) return null;
@@ -221,27 +487,21 @@ async function loadWeather(date, time, p, token) {
     const code = data.hourly.weather_code[h];
     const [icon, label] = WX[code] || WX[Math.floor(code / 10) * 10] || ["", "날씨"];
     return { text: `${icon} ${temp}°C`, label: `${label} ${temp}도` };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-// Swipe between days on per-day views (ignores map area and vertical scroll).
-let sx = 0, sy = 0, fromMap = false;
-document.addEventListener("touchstart", e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; fromMap = !!e.target.closest(".map,.maplibregl-popup"); }, { passive: true });
-document.addEventListener("touchend", e => {
-  if (fromMap || !["events", "meals", "routes"].includes(view)) return;
-  const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
-  if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-  const next = dayIndex + (dx < 0 ? 1 : -1);
-  if (next < 0 || next >= trip.days.length) return;
-  dayIndex = next; render(dx < 0 ? "l" : "r");
-}, { passive: true });
-
-// PWA install + service worker.
-let deferred = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; document.querySelector("#install").hidden = false; });
-document.querySelector("#install").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; document.querySelector("#install").hidden = true; });
-if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) document.querySelector("#ios-hint").hidden = false;
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-
-header();
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  $("#install").hidden = false;
+  $("#install").onclick = async () => {
+    await e.prompt();
+    $("#install").hidden = true;
+  };
+});
+if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) $("#ios-hint").hidden = false;
+if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+window.addEventListener("hashchange", render);
 render();

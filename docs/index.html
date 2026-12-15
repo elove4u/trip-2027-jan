@@ -3,30 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#10283a">
-<title>동해·남해 바다 로드트립</title>
+<meta name="theme-color" content="#ffffff">
+<title>우리 가족 겨울 바다 여행 · 2027. 1. 25–28</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="./vendor/leaflet.css">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header class="mast">
-  <div class="wrap">
-    <div class="eyebrow">ROAD TRIP · 2027 WINTER</div>
-    <h1 id="title"></h1>
-    <p id="subtitle"></p>
-    <p class="route" id="route"></p>
-    <button id="install" class="install" hidden>홈 화면에 설치</button>
-    <p id="ios-hint" class="ios-hint" hidden>iPhone: 공유 버튼 → ‘홈 화면에 추가’</p>
-  </div>
-</header>
-<div class="sticky"><nav class="dates wrap" id="dates" aria-label="날짜 선택"></nav></div>
-<main class="wrap" id="trip-content"><div id="content" aria-live="polite"></div></main>
-<nav class="bottom" aria-label="화면 메뉴"><div class="items" id="tabs"></div></nav>
-<div id="sr" class="sr-only" aria-live="polite"></div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+<header><div class="wrap bar">
+  <a href="#d1/events" class="brand" aria-label="바다여행 첫날 일정">
+    <svg viewBox="0 0 44 40" width="41" height="38" aria-hidden="true"><circle cx="26" cy="14" r="10" fill="#ffb343"/><path d="M2 21Q10 14 21 20T42 20V26Q32 32 21 26T2 27Z" fill="#139ada"/><path d="M2 30Q10 24 21 30T42 29Q38 42 21 36T2 36Z" fill="#1762bc"/></svg>바다여행
+  </a>
+  <nav id="tabs" aria-label="여행 메뉴"></nav>
+  <button id="print" class="action"></button>
+</div></header>
+<main class="wrap">
+  <section id="hero" aria-label="여행 사진"></section>
+  <nav id="dates" aria-label="날짜 선택"></nav>
+  <div id="content"></div>
+</main>
+<footer class="wrap">
+  <div class="footline"><span>2027. 1. 25 – 28 &nbsp; · &nbsp; 우리 가족 겨울 바다 여행</span><button hidden id="install">홈 화면에 설치</button><button id="credits">사진 및 자료 출처</button></div>
+  <p id="ios-hint" hidden>iPhone에서는 공유 버튼을 누르고 ‘홈 화면에 추가’를 선택하세요.</p>
+</footer>
+<dialog id="modal"><button id="close" aria-label="닫기">×</button><div id="details"></div></dialog>
+<div class="sr" id="sr" role="status"></div>
+<section id="printout"></section>
+<script src="./vendor/leaflet.js"></script>
+<script src="./coast.js"></script>
 <script src="./trip-data.js"></script>
 <script src="./app.js"></script>
 </body>
