@@ -1101,6 +1101,25 @@ figure img {
     object-position: center 27%;
   }
 }
+/* Keep the hand clear of the title as the cover changes shape. */
+.cover[data-scene="homigot"] {
+  width: 122%;
+  max-width: none;
+  object-position: left 50%;
+}
+@media (max-width: 1000px) {
+  .cover[data-scene="homigot"] {
+    width: 142%;
+  }
+}
+@media (max-width: 600px) {
+  .cover[data-scene="homigot"] {
+    width: 162%;
+  }
+  .cover[data-scene="homigot"] + .intro h1 {
+    font-size: 6.4vw;
+  }
+}
 .daySummary {
   font-size: 15px;
   margin: 8px 0 0;
@@ -1108,6 +1127,15 @@ figure img {
 }
 .entry > .dish {
   display: none;
+}
+@media (min-width: 796px) {
+  .entry > .sight {
+    display: block;
+    float: right;
+    width: 24%;
+    aspect-ratio: 1.25;
+    margin: 0 0 8px 16px;
+  }
 }
 @media (max-width: 795px) {
   .entry > .dish {

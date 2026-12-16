@@ -89,7 +89,7 @@ document.addEventListener(
 function hero() {
   const d = days[dayIndex],
     p = d.photos[slide];
-  $("#hero").innerHTML = `<img class="cover" src="${placePhoto(p.img)}" alt="${p.caption}" fetchpriority="high">
+  $("#hero").innerHTML = `<img class="cover" data-scene="${p.img}" src="${placePhoto(p.img)}" alt="${p.caption}" fetchpriority="high">
  <div class="intro"><div class="script">Winter Road Trip <svg viewBox="0 0 38 32" width="34" height="30" aria-hidden="true"><path d="M3 13l3-10m6 15L23 7m-4 18 13-2" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>
  <h1>우리 가족 겨울 바다 여행</h1>
  <p>${icon("calendar")}2027. 1. 25 (월) – 1. 28 (목) <i></i>3박 4일<i></i>${icon("user")}성인 4명<i></i>${icon("car")}자가용</p></div>
@@ -115,11 +115,14 @@ function header() {
 const dishId = (e) => e.link[0].slice(2);
 function row(e) {
   const p = P[e.place];
+  const photo = e.photo
+    ? `<button class="dish sight" data-sight="${e.photo}" aria-label="${p.name} 사진 확대"><img src="${placePhoto(e.photo)}" alt="${p.name}"><span>${icon("zoom", 15)}</span></button>`
+    : "";
   return `<article class="row"><time>${e.time}</time><div class="line"><span class="node ${e.kind}">${icon(e.kind, 20)}</span></div>
- <div class="entry">${e.meal ? dish(dishId(e)) : ""}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
+ <div class="entry">${e.meal ? dish(dishId(e)) : photo}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
  <p>${e.note}</p><div class="links">
  ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
- ${links(e)}${e.place === "mulgeon" || e.place === "yeongildae" ? a(kakao(p), "카카오 위치 핀") : ""}
+ ${links(e)}${e.place === "mulgeon" || e.place === "homigot" ? a(kakao(p), "카카오 위치 핀") : ""}
  ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
  ${e.url ? a(e.url, "공식 안내 ↗") : ""}</div></div></article>`;
 }
@@ -377,6 +380,13 @@ document.addEventListener("click", (e) => {
     hero();
     document.querySelector('[data-dir="' + b.dataset.dir + '"]').focus({ preventScroll: true });
   }
+  if (b?.dataset.sight) {
+    const id = b.dataset.sight;
+    const credit = trip.photoCredits[id];
+    const caption = days[dayIndex].photos.find((photo) => photo.img === id).caption;
+    modal(`<figure><img src="${placePhoto(id)}" alt="${caption}"></figure>
+  <div class="info"><h2>${caption}</h2>${a(credit.page, credit.artist + " · " + credit.license + " ↗")}</div>`);
+  }
   if (b?.dataset.food) {
     const id = b.dataset.food,
       r = R[id];
@@ -414,7 +424,7 @@ function preparePrint() {
  <time>${e.time}</time><div>
  ${e.meal ? `<img src="${thumb(dishId(e))}" alt="">` : ""}
  <b>${e.link ? a(naver(target(e.link[0])), e.title) : e.title}　${e.status}</b><p>${e.note}</p>
- ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" || e.place === "yeongildae" ? a(kakao(P[e.place]), "카카오 위치 핀 열기") : ""}
+ ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" || e.place === "homigot" ? a(kakao(P[e.place]), "카카오 위치 핀 열기") : ""}
  </div></article>`,
    )
    .join("")}

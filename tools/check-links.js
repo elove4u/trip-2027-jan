@@ -86,9 +86,20 @@ for (const h of trip.hotels) checkItem(h, h.name, `숙소 ${h.id}`);
 
 const pohang = trip.days[1];
 const lunch = pohang.events.findIndex(e => e.meal === "lunch");
-if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch + 1]?.place !== "yeongildae" ||
-    !pohang.transit.some(leg => leg.from === "hwanyeo" && leg.to === "yeongildae") ||
-    trip.places.yeongildae?.pid !== "38003049") errors.push("Check the Pohang lunch and Yeongildae stop");
+const homigot = trip.places.homigot;
+if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch]?.place !== "hwanyeo" ||
+    pohang.events[lunch + 1]?.place !== "homigotParking" || pohang.events[lunch + 2]?.place !== "homigot" ||
+    pohang.mapFocus !== "homigot" || homigot?.pid !== "15882525" ||
+    homigot.lat !== 36.0767572 || homigot.lng !== 129.5700937 || trip.places.homigotParking?.pid !== "15882451")
+  errors.push("Check the Pohang lunch, Homigot parking and Hand of Coexistence pin");
+for (const [i, leg] of pohang.transit.entries()) {
+  if (leg.from !== pohang.route[i] || leg.to !== pohang.route[i + 1])
+    errors.push("Pohang route and directions disagree at " + leg.time);
+}
+for (const e of pohang.events) {
+  if (e.photo && !pohang.photos.some(p => p.img === e.photo))
+    errors.push("Missing photo caption for " + e.photo);
+}
 const forest = trip.places.mulgeon;
 if (!trip.days[2].route.includes("mulgeon") || forest.pid !== "32731553" ||
     forest.lat !== 34.7968557 || forest.lng !== 128.0505801) errors.push("Check the Mulgeon forest pin");
