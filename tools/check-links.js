@@ -64,6 +64,9 @@ for (const [id, p] of Object.entries(trip.places)) {
   if (p.q && !(p.keys || []).some(k => p.q.includes(k))) errors.push(`place ${id}: query "${p.q}" does not contain its keys`);
 }
 for (const day of trip.days) {
+  for (const id of day.mapArea || []) {
+    if (!day.route.includes(id)) errors.push(day.id + " map area contains an unknown pin: " + id);
+  }
   if (day.mapFocus && !day.route.includes(day.mapFocus)) errors.push(day.id + " map focus is not a route pin");
   for (const {img} of day.photos) {
     if (!trip.photoCredits[img] || !fs.existsSync(path.join(__dirname, "..", "docs", "assets", img + ".jpg"))) errors.push("Missing photo " + img);

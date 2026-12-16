@@ -108,7 +108,7 @@ function header() {
   $("#dates").innerHTML = days
     .map(
       (d, i) => `<a href="${go(view, i)}" ${selected(i === dayIndex)}>
- <b>DAY 0${i + 1}</b><span>${["정동진", "포항 · 부산", "남해", "순천 · 목포"][i]}</span><small>${d.label.replace(" ", " (")})</small></a>`,
+ <b>DAY 0${i + 1}</b><span>${[trip.cities.jeongdongjin.name, "포항 · 부산", "남해", "순천 · 목포"][i]}</span><small>${d.label.replace(" ", " (")})</small></a>`,
     )
     .join("");
 }
@@ -197,10 +197,10 @@ function initMap(d) {
     }
   }
   for (const b of document.querySelectorAll("[data-pin]")) b.onclick = () => focus(b.dataset.pin);
-  const all = () => {
+  const fitRoute = (ids) => {
     map.closePopup();
-    map.fitBounds(points.map(latlng), { padding: [34, 34], maxZoom: 15, animate: false });
-    $("#spot").textContent = d.road;
+    map.fitBounds(ids.map(latlng), { padding: [34, 34], maxZoom: 15, animate: false });
+    $("#spot").textContent = ids === points ? d.road : ids.map((id) => P[id].name).join(" → ");
     document.querySelectorAll("[data-pin]").forEach((b) => b.setAttribute("aria-pressed", "false"));
   };
   if (window.L) {
@@ -276,9 +276,9 @@ function initMap(d) {
         .bindPopup("<b>" + p.name + "</b>" + (p.q ? "<br>" + navLink(p) : ""), { autoPan: false, offset: [0, -8] })
         .on("click", () => focus(id));
     });
-    $("#overview").onclick = all;
+    $("#overview").onclick = () => fitRoute(points);
     if (d.mapFocus) focus(d.mapFocus);
-    else all();
+    else fitRoute(d.mapArea || points);
     detail();
   } else {
     $("#map").hidden = $("#overview").hidden = true;
@@ -396,7 +396,7 @@ ${Object.values(R)
     .map((c) => a(c.page, c.title) + " · " + c.artist + " (" + c.license + ")")
     .join("<br>")}
 <p>촬영 계절과 현재 모습은 다를 수 있어요. 사진은 화면에 맞춰 일부만 보입니다.</p>
-<h3>여행 정보</h3>${a("https://searoad.gtdc.or.kr/", "정동심곡 바다부채길")} · ${a("https://www.bluelinepark.com/", "해운대 블루라인파크")} · ${a("https://open-meteo.com/", "날씨 Open-Meteo")} · 네이버 지도 · 카카오맵
+<h3>여행 정보</h3>${a("https://www.gn.go.kr/museum/index.do", "강릉 오죽헌")} · ${a("https://kr.artemuseum.com/", "아르떼뮤지엄 강릉")} · ${a("https://www.bluelinepark.com/", "해운대 블루라인파크")} · ${a("https://open-meteo.com/", "날씨 Open-Meteo")} · 네이버 지도 · 카카오맵
 <p>글꼴 Pretendard, Caveat · 지도 Leaflet, CARTO, ${a("https://github.com/southkorea/southkorea-maps", "통계청 2018 경계")} · 물건리 지도는 ${a("https://openfreemap.org", "OpenFreeMap")}의 ${a("https://www.openstreetmap.org/copyright", "© OpenStreetMap 기여자 데이터(ODbL)")}를 단순화했습니다.</p></div>`);
 $("#print").innerHTML = icon("print", 18) + "<span>일정 인쇄</span>";
 $("#print").ariaLabel = "4일 일정 인쇄";

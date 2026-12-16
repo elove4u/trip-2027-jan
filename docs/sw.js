@@ -1,5 +1,5 @@
 const PREFIX = "kr-coast-2027-01-";
-const CACHE = PREFIX + "v6";
+const CACHE = PREFIX + "v7";
 const CORE = [
   "./",
   "./index.html",
