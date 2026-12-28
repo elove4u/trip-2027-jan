@@ -92,13 +92,33 @@ if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch]?.place !== "h
     pohang.mapFocus !== "homigot" || homigot?.pid !== "15882525" ||
     homigot.lat !== 36.0767572 || homigot.lng !== 129.5700937 || trip.places.homigotParking?.pid !== "15882451")
   errors.push("Check the Pohang lunch, Homigot parking and Hand of Coexistence pin");
-for (const [i, leg] of pohang.transit.entries()) {
-  if (leg.from !== pohang.route[i] || leg.to !== pohang.route[i + 1])
-    errors.push("Pohang route and directions disagree at " + leg.time);
+// The harbour pin and the nearby Sky Capsule station are distinct places.
+const sharedStops = [
+  ["d2", "haeridan", "1349630385", "GB3kVwpM"],
+  ["d3", "port", "13491720", "G0pyV9Ti"],
+  ["d3", "yuja", "1675425423", "GKIzz1uJ"],
+  ["d4", "america", "19949288", "F4W56bfs"],
+  ["d4", "daraengi", "12351151", "FORtLQa9"],
+  ["d4", "seomi", "37933045", "F6QtybU8"],
+];
+for (const [dayId, id, pid, slug] of sharedStops) {
+  const day = trip.days.find(d => d.id === dayId);
+  const pin = trip.places[id];
+  const events = day.events.filter(e => e.place === id);
+  if (pin?.pid !== pid || pin.naverUrl !== "https://naver.me/" + slug ||
+      events.length !== 1 || events[0].link?.[0]?.slice(2) !== id || !day.route.includes(id))
+    errors.push(dayId + ": check shared place " + id);
 }
-for (const e of pohang.events) {
-  if (e.photo && !pohang.photos.some(p => p.img === e.photo))
-    errors.push("Missing photo caption for " + e.photo);
+for (const day of trip.days.slice(1)) {
+  if (day.transit.length !== day.route.length - 1) errors.push(day.id + ": incomplete transit list");
+  for (const [i, leg] of day.transit.entries()) {
+    if (leg.from !== day.route[i] || leg.to !== day.route[i + 1])
+      errors.push(day.id + ": route and directions disagree at " + leg.time);
+  }
+  for (const e of day.events) {
+    if (e.photo && !day.photos.some(p => p.img === e.photo))
+      errors.push("Missing photo caption for " + e.photo);
+  }
 }
 const forest = trip.places.mulgeon;
 if (!trip.days[2].route.includes("mulgeon") || forest.pid !== "32731553" ||

@@ -33,7 +33,7 @@ const tabs = [
   ["hotels", "숙소", "bed"],
   ["tasks", "여행 준비", "check"],
 ];
-const mealLabels = { breakfast: "아침", lunch: "점심", dinner: "저녁" };
+const mealLabels = { breakfast: "아침", cafe: "카페", lunch: "점심", dinner: "저녁" };
 const days = trip.days,
   P = trip.places,
   R = trip.restaurants;
@@ -51,9 +51,10 @@ const money = (n) => n.toLocaleString("ko-KR") + "원";
 const a = (url, label, cls = "") =>
   `<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 const naver = (p) =>
-  p.pid
+  p.naverUrl ||
+  (p.pid
     ? `https://map.naver.com/p/entry/place/${p.pid}?lng=${p.lng}&lat=${p.lat}`
-    : "https://map.naver.com/p/search/" + encodeURIComponent(p.q);
+    : "https://map.naver.com/p/search/" + encodeURIComponent(p.q));
 const kakao = (p) => "https://map.kakao.com/link/map/" + encodeURIComponent(p.name) + "," + p.lat + "," + p.lng;
 const navLink = (p) => a(naver(p), icon("pin", 15) + "네이버 지도");
 const tel = (p) => (p.phone ? `<a href="tel:${p.phone}">${icon("phone", 15)}${p.phone}</a>` : "");
@@ -108,7 +109,7 @@ function header() {
   $("#dates").innerHTML = days
     .map(
       (d, i) => `<a href="${go(view, i)}" ${selected(i === dayIndex)}>
- <b>DAY 0${i + 1}</b><span>${[trip.cities.jeongdongjin.name, "포항 · 부산", "남해", "순천 · 목포"][i]}</span><small>${d.label.replace(" ", " (")})</small></a>`,
+ <b>DAY 0${i + 1}</b><span>${[trip.cities.jeongdongjin.name, "포항 · 부산", "부산 · 남해", "남해 · 목포"][i]}</span><small>${d.label.replace(" ", " (")})</small></a>`,
     )
     .join("");
 }
@@ -120,7 +121,7 @@ function row(e) {
     : "";
   return `<article class="row"><time>${e.time}</time><div class="line"><span class="node ${e.kind}">${icon(e.kind, 20)}</span></div>
  <div class="entry">${e.meal ? dish(dishId(e)) : photo}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
- <p>${e.note}</p><div class="links">
+ <p>${e.note}</p>${p.naverUrl ? `<address>${icon("pin", 15)}${p.addr}</address>` : ""}<div class="links">
  ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
  ${links(e)}${e.place === "mulgeon" || e.place === "homigot" ? a(kakao(p), "카카오 위치 핀") : ""}
  ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
@@ -131,7 +132,6 @@ const dishes = (d) =>
   Object.values(d.meals)
     .filter((ids) => ids.length)
     .map((ids) => ids[0]);
-const mealCount = days.reduce((n, d) => n + dishes(d).length, 0);
 const sum = (d) => dishes(d).reduce((n, id) => n + R[id].total, 0);
 function extras(d) {
   return `<section class="panel extras">${section("star", "더 즐길 만한 곳")}
@@ -151,7 +151,7 @@ function events(d) {
    })
    .join(
      "",
-   )}<div class="total">4인 식사 예상액 <strong>${money(sum(d))}</strong></div></section>${extras(d)}</aside></div>`;
+   )}<div class="total">4인 ${d.meals.cafe ? "식사·음료" : "식사"} 예상액 <strong>${money(sum(d))}</strong></div></section>${extras(d)}</aside></div>`;
 }
 function restaurant(id, i) {
   const r = R[id];
@@ -302,7 +302,7 @@ const key = (id) => trip.id + ":task:" + id;
 const memory = new Set();
 function tasks() {
   return `<div class="heading">${section("check", "여행 준비")}<strong id="progress"></strong></div>
- <p class="hint" id="save">체크한 항목은 이 기기에 저장돼요. 추천 외식 ${mealCount}끼는 4인 합계 약 ${money(days.reduce((s, d) => s + sum(d), 0))}이에요.</p>
+ <p class="hint" id="save">체크한 항목은 이 기기에 저장돼요. 추천 식사와 카페 비용은 4인 합계 약 ${money(days.reduce((s, d) => s + sum(d), 0))}이에요.</p>
  <div class="tasks">${[...trip.tasks]
    .sort((a, b) => a.due.localeCompare(b.due))
    .map((t) => {
@@ -310,7 +310,7 @@ function tasks() {
      try {
        done = localStorage.getItem(key(t.id)) === "1" || done;
      } catch {}
-     return `<label class="panel task"><input type="checkbox" value="${t.id}" ${done ? "checked" : ""}><div><small>${t.due.slice(5).replace("-", "/")}까지</small><h3>${t.title}</h3><p>${t.how}</p>${t.link ? a(t.link, t.link.startsWith("tel:") ? "055-867-2224 전화하기" : "공식 사이트 ↗") : ""}</div></label>`;
+     return `<label class="panel task"><input type="checkbox" value="${t.id}" ${done ? "checked" : ""}><div><small>${t.due.slice(5).replace("-", "/")}까지</small><h3>${t.title}</h3><p>${t.how}</p>${t.link ? a(t.link, t.link.startsWith("tel:") ? t.link.slice(4) + " 전화하기" : "공식 사이트 ↗") : ""}</div></label>`;
    })
    .join(
      "",

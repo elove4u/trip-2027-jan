@@ -638,6 +638,11 @@ address {
   margin-top: 14px;
   font-size: 14px;
 }
+.entry address {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .points {
   display: flex;
   flex-wrap: wrap;
