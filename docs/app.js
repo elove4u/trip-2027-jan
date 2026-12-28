@@ -273,7 +273,12 @@ function initMap(d) {
       markers[id] = L.marker(latlng(id), {
         title: p.name,
         alt: p.name,
-        icon: L.divIcon({ html: String(i + 1), className: "marker", iconSize: [29, 29] }),
+        icon: L.divIcon({
+          html: String(i + 1), className: "marker", iconSize: [29, 29],
+          // The lounge and hotel share a building. Keep both buttons clickable.
+          iconAnchor: id === "skyLounge" ? [-17, 15] : [15, 15],
+          popupAnchor: id === "skyLounge" ? [32, 0] : [0, 0],
+        }),
       })
         .addTo(map)
         .bindPopup("<b>" + p.name + "</b>" + (p.q ? "<br>" + navLink(p) : ""), { autoPan: false, offset: [0, -8] })
@@ -406,7 +411,7 @@ ${Object.values(R)
     .map((c) => a(c.page, c.title) + " · " + c.artist + " (" + c.license + ")")
     .join("<br>")}
 <p>촬영 계절과 현재 모습은 다를 수 있어요. 사진은 화면에 맞춰 일부만 보입니다.</p>
-<h3>여행 정보</h3>${a("https://www.gn.go.kr/museum/index.do", "강릉 오죽헌")} · ${a("https://kr.artemuseum.com/", "아르떼뮤지엄 강릉")} · ${a("https://www.bluelinepark.com/", "해운대 블루라인파크")} · ${a("https://open-meteo.com/", "날씨 Open-Meteo")} · 네이버 지도 · 카카오맵
+<h3>여행 정보</h3>${a(naver(P.sculpture), "정동진조각공원")} · ${a(naver(P.skyLounge), "썬크루즈 스카이라운지")} · ${a("https://www.bluelinepark.com/", "해운대 블루라인파크")} · ${a("https://open-meteo.com/", "날씨 Open-Meteo")} · 네이버 지도 · 카카오맵
 <p>글꼴 Pretendard, Caveat · 지도 Leaflet, CARTO, ${a("https://github.com/southkorea/southkorea-maps", "통계청 2018 경계")} · 물건리 지도는 ${a("https://openfreemap.org", "OpenFreeMap")}의 ${a("https://www.openstreetmap.org/copyright", "© OpenStreetMap 기여자 데이터(ODbL)")}를 단순화했습니다.</p></div>`);
 $("#print").innerHTML = icon("print", 18) + "<span>일정 인쇄</span>";
 $("#print").ariaLabel = "4일 일정 인쇄";

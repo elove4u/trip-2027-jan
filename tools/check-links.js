@@ -109,7 +109,7 @@ for (const [dayId, id, pid, slug] of sharedStops) {
       events.length !== 1 || events[0].link?.[0]?.slice(2) !== id || !day.route.includes(id))
     errors.push(dayId + ": check shared place " + id);
 }
-for (const day of trip.days.slice(1)) {
+for (const day of trip.days) {
   if (day.transit.length !== day.route.length - 1) errors.push(day.id + ": incomplete transit list");
   for (const [i, leg] of day.transit.entries()) {
     if (leg.from !== day.route[i] || leg.to !== day.route[i + 1])
