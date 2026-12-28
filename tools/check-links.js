@@ -87,7 +87,7 @@ for (const h of trip.hotels) checkItem(h, h.name, `숙소 ${h.id}`);
 const pohang = trip.days[1];
 const lunch = pohang.events.findIndex(e => e.meal === "lunch");
 if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch]?.place !== "hwanyeo" ||
-    pohang.route.slice(1,4).join(",") !== "hwanyeo,palatium,port" ||
+    pohang.route.slice(1,6).join(",") !== "hwanyeo,palatium,port,cheongsapo,mipo" ||
     pohang.mapFocus !== "port" || trip.days[2].route.includes("port"))
   errors.push("Check the direct transfer to Palatium and the Cheongsapo visit");
 // The harbour pin and the nearby Sky Capsule station are distinct places.

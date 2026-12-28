@@ -125,7 +125,7 @@ function row(e) {
  ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
  ${links(e)}${e.place === "mulgeon" || e.place === "port" ? a(kakao(p), "카카오 위치 핀") : ""}
  ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
- ${e.url ? a(e.url, "공식 안내 ↗") : ""}</div></div></article>`;
+ ${e.url ? a(e.url, e.urlLabel || "공식 안내 ↗") : ""}</div></div></article>`;
 }
 const section = (ic, title) => `<h2>${icon(ic, 24)}${title}</h2>`;
 const dishes = (d) =>
