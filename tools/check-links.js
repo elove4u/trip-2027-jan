@@ -86,16 +86,14 @@ for (const h of trip.hotels) checkItem(h, h.name, `숙소 ${h.id}`);
 
 const pohang = trip.days[1];
 const lunch = pohang.events.findIndex(e => e.meal === "lunch");
-const homigot = trip.places.homigot;
 if (pohang.events[lunch]?.time !== "12:30" || pohang.events[lunch]?.place !== "hwanyeo" ||
-    pohang.events[lunch + 1]?.place !== "homigotParking" || pohang.events[lunch + 2]?.place !== "homigot" ||
-    pohang.mapFocus !== "homigot" || homigot?.pid !== "15882525" ||
-    homigot.lat !== 36.0767572 || homigot.lng !== 129.5700937 || trip.places.homigotParking?.pid !== "15882451")
-  errors.push("Check the Pohang lunch, Homigot parking and Hand of Coexistence pin");
+    pohang.route.slice(1,4).join(",") !== "hwanyeo,palatium,port" ||
+    pohang.mapFocus !== "port" || trip.days[2].route.includes("port"))
+  errors.push("Check the direct transfer to Palatium and the Cheongsapo visit");
 // The harbour pin and the nearby Sky Capsule station are distinct places.
 const sharedStops = [
   ["d2", "haeridan", "1349630385", "GB3kVwpM"],
-  ["d3", "port", "13491720", "G0pyV9Ti"],
+  ["d2", "port", "13491720", "G0pyV9Ti"],
   ["d3", "yuja", "1675425423", "GKIzz1uJ"],
   ["d4", "america", "19949288", "F4W56bfs"],
   ["d4", "daraengi", "12351151", "FORtLQa9"],

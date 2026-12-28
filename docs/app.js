@@ -123,7 +123,7 @@ function row(e) {
  <div class="entry">${e.meal ? dish(dishId(e)) : photo}<h3>${e.title}${badge(e.status)}<span class="wx"></span></h3>
  <p>${e.note}</p>${p.naverUrl ? `<address>${icon("pin", 15)}${p.addr}</address>` : ""}<div class="links">
  ${e.span ? `<span>${icon("clock", 15)}${e.span}</span>` : ""}
- ${links(e)}${e.place === "mulgeon" || e.place === "homigot" ? a(kakao(p), "카카오 위치 핀") : ""}
+ ${links(e)}${e.place === "mulgeon" || e.place === "port" ? a(kakao(p), "카카오 위치 핀") : ""}
  ${tel(p)}${e.meal ? `<a href="${go("meals")}/${e.meal}">메뉴 사진 ${icon("arrow", 13)}</a>` : ""}
  ${e.url ? a(e.url, "공식 안내 ↗") : ""}</div></div></article>`;
 }
@@ -429,7 +429,7 @@ function preparePrint() {
  <time>${e.time}</time><div>
  ${e.meal ? `<img src="${thumb(dishId(e))}" alt="">` : ""}
  <b>${e.link ? a(naver(target(e.link[0])), e.title) : e.title}　${e.status}</b><p>${e.note}</p>
- ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" || e.place === "homigot" ? a(kakao(P[e.place]), "카카오 위치 핀 열기") : ""}
+ ${e.meal ? d.meals[e.meal].map((id, i) => `<div class="paperFood">${i ? "대안" : "추천"} · ${a(naver(R[id]), R[id].name)} · ${R[id].food} · ${R[id].addr} ${R[id].phone}</div>`).join("") : e.place === "mulgeon" || e.place === "port" ? a(kakao(P[e.place]), "카카오 위치 핀 열기") : ""}
  </div></article>`,
    )
    .join("")}
